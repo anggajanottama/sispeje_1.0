@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Si-APARAT"
+version = "1.0.0"
+id = "artifacts/si-aparat"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21150
+
+[services.development]
+run = "pnpm --filter @workspace/si-aparat run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/si-aparat", "run", "build" ]
+publicDir = "artifacts/si-aparat/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21150"
+BASE_PATH = "/"

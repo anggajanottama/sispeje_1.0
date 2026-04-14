@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Si-APARAT Budget & Archive Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: fiscal-years
+    description: Fiscal year management
+  - name: sub-kegiatan
+    description: Sub-activity management
+  - name: predefined-items
+    description: Predefined spending items
+  - name: transactions
+    description: Budget transactions and archives
+  - name: reports
+    description: Reports and dashboard data
+  - name: users
+    description: User management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,638 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/select-year:
+    post:
+      operationId: selectYear
+      tags: [auth]
+      summary: Select active fiscal year for session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelectYearBody"
+      responses:
+        "200":
+          description: Year selected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /fiscal-years:
+    get:
+      operationId: listFiscalYears
+      tags: [fiscal-years]
+      summary: List all fiscal years
+      responses:
+        "200":
+          description: List of fiscal years
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FiscalYear"
+    post:
+      operationId: createFiscalYear
+      tags: [fiscal-years]
+      summary: Create fiscal year (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFiscalYearBody"
+      responses:
+        "201":
+          description: Created fiscal year
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalYear"
+
+  /fiscal-years/{id}:
+    get:
+      operationId: getFiscalYear
+      tags: [fiscal-years]
+      summary: Get single fiscal year
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fiscal year
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalYear"
+    put:
+      operationId: updateFiscalYear
+      tags: [fiscal-years]
+      summary: Update fiscal year (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFiscalYearBody"
+      responses:
+        "200":
+          description: Updated fiscal year
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalYear"
+    delete:
+      operationId: deleteFiscalYear
+      tags: [fiscal-years]
+      summary: Delete fiscal year (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /sub-kegiatan:
+    get:
+      operationId: listSubKegiatan
+      tags: [sub-kegiatan]
+      summary: List sub-activities for active year
+      parameters:
+        - name: fiscalYearId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of sub-activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubKegiatan"
+    post:
+      operationId: createSubKegiatan
+      tags: [sub-kegiatan]
+      summary: Create sub-activity (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubKegiatanBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubKegiatan"
+
+  /sub-kegiatan/{id}:
+    get:
+      operationId: getSubKegiatan
+      tags: [sub-kegiatan]
+      summary: Get single sub-activity with budget details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sub-activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubKegiatanDetail"
+    put:
+      operationId: updateSubKegiatan
+      tags: [sub-kegiatan]
+      summary: Update sub-activity (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubKegiatanBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubKegiatan"
+    delete:
+      operationId: deleteSubKegiatan
+      tags: [sub-kegiatan]
+      summary: Delete sub-activity (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /predefined-items:
+    get:
+      operationId: listPredefinedItems
+      tags: [predefined-items]
+      summary: List all predefined spending items
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of predefined items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PredefinedItem"
+    post:
+      operationId: createPredefinedItem
+      tags: [predefined-items]
+      summary: Create predefined item (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePredefinedItemBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredefinedItem"
+
+  /predefined-items/{id}:
+    put:
+      operationId: updatePredefinedItem
+      tags: [predefined-items]
+      summary: Update predefined item (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePredefinedItemBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredefinedItem"
+    delete:
+      operationId: deletePredefinedItem
+      tags: [predefined-items]
+      summary: Delete predefined item (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions
+      parameters:
+        - name: subKegiatanId
+          in: query
+          schema:
+            type: integer
+        - name: fiscalYearId
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Paginated list of transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionList"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create transaction with archive upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get single transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+    put:
+      operationId: updateTransaction
+      tags: [transactions]
+      summary: Update transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UpdateTransactionBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+    delete:
+      operationId: deleteTransaction
+      tags: [transactions]
+      summary: Delete transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /transactions/{id}/archive:
+    get:
+      operationId: getTransactionArchive
+      tags: [transactions]
+      summary: Download or view transaction archive file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Archive file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+
+  /reports/dashboard:
+    get:
+      operationId: getDashboardSummary
+      tags: [reports]
+      summary: Get dashboard summary for active fiscal year
+      parameters:
+        - name: fiscalYearId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /reports/budget-utilization:
+    get:
+      operationId: getBudgetUtilization
+      tags: [reports]
+      summary: Get per sub-kegiatan budget utilization
+      parameters:
+        - name: fiscalYearId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Budget utilization per sub-kegiatan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BudgetUtilization"
+
+  /reports/spending-by-item:
+    get:
+      operationId: getSpendingByItem
+      tags: [reports]
+      summary: Get total spending grouped by predefined item type
+      parameters:
+        - name: fiscalYearId
+          in: query
+          schema:
+            type: integer
+        - name: subKegiatanId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Spending by item type
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpendingByItem"
+
+  /reports/recent-transactions:
+    get:
+      operationId: getRecentTransactions
+      tags: [reports]
+      summary: Get recent transactions for activity feed
+      parameters:
+        - name: fiscalYearId
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users (admin)
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create user (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +680,478 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    LoginBody:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    SelectYearBody:
+      type: object
+      properties:
+        fiscalYearId:
+          type: integer
+      required:
+        - fiscalYearId
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required:
+        - user
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, operator]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - fullName
+        - role
+        - isActive
+        - createdAt
+
+    CreateUserBody:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, operator]
+      required:
+        - username
+        - password
+        - fullName
+        - role
+
+    UpdateUserBody:
+      type: object
+      properties:
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, operator]
+        isActive:
+          type: boolean
+        password:
+          type: string
+
+    FiscalYear:
+      type: object
+      properties:
+        id:
+          type: integer
+        year:
+          type: integer
+        label:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - year
+        - label
+        - isActive
+        - createdAt
+
+    CreateFiscalYearBody:
+      type: object
+      properties:
+        year:
+          type: integer
+        label:
+          type: string
+        isActive:
+          type: boolean
+      required:
+        - year
+        - label
+
+    UpdateFiscalYearBody:
+      type: object
+      properties:
+        year:
+          type: integer
+        label:
+          type: string
+        isActive:
+          type: boolean
+
+    SubKegiatan:
+      type: object
+      properties:
+        id:
+          type: integer
+        fiscalYearId:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        pagu:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fiscalYearId
+        - code
+        - name
+        - pagu
+        - createdAt
+
+    SubKegiatanDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        fiscalYearId:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        pagu:
+          type: number
+        totalSpent:
+          type: number
+        remaining:
+          type: number
+        utilizationPercent:
+          type: number
+        transactionCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fiscalYearId
+        - code
+        - name
+        - pagu
+        - totalSpent
+        - remaining
+        - utilizationPercent
+        - transactionCount
+        - createdAt
+
+    CreateSubKegiatanBody:
+      type: object
+      properties:
+        fiscalYearId:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        pagu:
+          type: number
+      required:
+        - fiscalYearId
+        - code
+        - name
+        - pagu
+
+    UpdateSubKegiatanBody:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        pagu:
+          type: number
+
+    PredefinedItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - createdAt
+
+    CreatePredefinedItemBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+      required:
+        - name
+
+    UpdatePredefinedItemBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        subKegiatanId:
+          type: integer
+        subKegiatanName:
+          type: string
+        predefinedItemId:
+          type: integer
+        predefinedItemName:
+          type: string
+        transactionDate:
+          type: string
+          format: date
+        amount:
+          type: number
+        description:
+          type: string
+        archiveFileName:
+          type: string
+        archiveMimeType:
+          type: string
+        createdById:
+          type: integer
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - subKegiatanId
+        - predefinedItemId
+        - transactionDate
+        - amount
+        - createdAt
+
+    TransactionList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+        - totalPages
+
+    CreateTransactionBody:
+      type: object
+      properties:
+        subKegiatanId:
+          type: integer
+        predefinedItemId:
+          type: integer
+        transactionDate:
+          type: string
+          format: date
+        amount:
+          type: number
+        description:
+          type: string
+        archiveFile:
+          type: string
+          format: binary
+      required:
+        - subKegiatanId
+        - predefinedItemId
+        - transactionDate
+        - amount
+
+    UpdateTransactionBody:
+      type: object
+      properties:
+        predefinedItemId:
+          type: integer
+        transactionDate:
+          type: string
+          format: date
+        amount:
+          type: number
+        description:
+          type: string
+        archiveFile:
+          type: string
+          format: binary
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalPagu:
+          type: number
+        totalSpent:
+          type: number
+        totalRemaining:
+          type: number
+        overallUtilizationPercent:
+          type: number
+        subKegiatanCount:
+          type: integer
+        transactionCount:
+          type: integer
+        archiveCount:
+          type: integer
+        monthlySpending:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlySpending"
+        fiscalYear:
+          $ref: "#/components/schemas/FiscalYear"
+      required:
+        - totalPagu
+        - totalSpent
+        - totalRemaining
+        - overallUtilizationPercent
+        - subKegiatanCount
+        - transactionCount
+        - archiveCount
+        - monthlySpending
+
+    MonthlySpending:
+      type: object
+      properties:
+        month:
+          type: string
+        amount:
+          type: number
+      required:
+        - month
+        - amount
+
+    BudgetUtilization:
+      type: object
+      properties:
+        subKegiatanId:
+          type: integer
+        subKegiatanCode:
+          type: string
+        subKegiatanName:
+          type: string
+        pagu:
+          type: number
+        totalSpent:
+          type: number
+        remaining:
+          type: number
+        utilizationPercent:
+          type: number
+        transactionCount:
+          type: integer
+      required:
+        - subKegiatanId
+        - subKegiatanCode
+        - subKegiatanName
+        - pagu
+        - totalSpent
+        - remaining
+        - utilizationPercent
+        - transactionCount
+
+    SpendingByItem:
+      type: object
+      properties:
+        predefinedItemId:
+          type: integer
+        predefinedItemName:
+          type: string
+        category:
+          type: string
+        totalAmount:
+          type: number
+        transactionCount:
+          type: integer
+      required:
+        - predefinedItemId
+        - predefinedItemName
+        - totalAmount
+        - transactionCount
