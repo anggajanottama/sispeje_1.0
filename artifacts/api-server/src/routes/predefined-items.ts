@@ -57,7 +57,7 @@ router.post("/predefined-items", requireAuth, requireAdmin, async (req, res): Pr
   }
   const [item] = await db.insert(predefinedItemsTable).values({
     name: parsed.data.name,
-    kodeRekening: (parsed.data as any).kodeRekening ?? null,
+    kodeRekening: req.body.kodeRekening || null,
     description: parsed.data.description,
     category: parsed.data.category,
   }).returning();

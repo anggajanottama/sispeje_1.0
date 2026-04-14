@@ -10,15 +10,16 @@ import { Link } from "wouter";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Plus, Archive, Trash2, FileEdit, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Archive, Trash2, FileEdit, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import * as XLSX from "xlsx";
 
 export default function TransactionsPage() {
   const { activeFiscalYearId } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
 
   const params = { fiscalYearId: activeFiscalYearId ?? undefined, page, limit: 20 };
 
@@ -30,6 +31,7 @@ export default function TransactionsPage() {
 
   const result = txList as any;
   const transactions = result?.data ?? [];
+  const total = result?.total ?? 0;
   const totalPages = result?.totalPages ?? 1;
 
   const handleDelete = (id: number) => {
@@ -43,16 +45,81 @@ export default function TransactionsPage() {
     });
   };
 
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const query = new URLSearchParams();
+      if (activeFiscalYearId) query.set("fiscalYearId", String(activeFiscalYearId));
+      query.set("limit", "9999");
+      query.set("page", "1");
+
+      const res = await fetch(`/api/transactions?${query.toString()}`);
+      if (!res.ok) throw new Error("Gagal mengambil data transaksi");
+      const data = await res.json();
+      const allTx = data.data ?? [];
+
+      const rows: any[][] = [
+        ["DAFTAR TRANSAKSI - SISPEJE"],
+        ["BKPSDM Pamekasan"],
+        [activeFiscalYearId ? `Tahun Anggaran: ${activeFiscalYearId}` : "Semua Tahun Anggaran"],
+        [],
+        ["No", "Tanggal", "Sub Kegiatan", "Jenis Belanja", "Kode Rekening", "Keterangan", "Jumlah (Rp)", "Arsip"],
+      ];
+
+      allTx.forEach((tx: any, i: number) => {
+        rows.push([
+          i + 1,
+          tx.transactionDate,
+          tx.subKegiatanName ?? "-",
+          tx.predefinedItemName ?? "-",
+          tx.predefinedItemKodeRekening ?? "-",
+          tx.description ?? "-",
+          tx.amount,
+          tx.archiveFileName ? tx.archiveFileName : "-",
+        ]);
+      });
+
+      rows.push([]);
+      rows.push(["", "", "", "", "", "TOTAL", allTx.reduce((acc: number, tx: any) => acc + tx.amount, 0), ""]);
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws["!cols"] = [
+        { wch: 5 }, { wch: 14 }, { wch: 35 }, { wch: 30 }, { wch: 22 }, { wch: 30 }, { wch: 18 }, { wch: 25 },
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Transaksi");
+
+      const fileName = activeFiscalYearId
+        ? `Transaksi_SISPEJE_TA${activeFiscalYearId}.xlsx`
+        : "Transaksi_SISPEJE.xlsx";
+
+      XLSX.writeFile(wb, fileName);
+      toast({ title: "File Excel berhasil diunduh" });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Gagal ekspor", description: err.message });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground tracking-tight">Transaksi</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">Daftar semua transaksi belanja</p>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            Daftar semua transaksi belanja{total > 0 ? ` — ${total} total` : ""}
+          </p>
         </div>
-        <Button asChild data-testid="button-add-transaction">
-          <Link href="/transactions/new"><a className="flex items-center gap-2"><Plus className="h-4 w-4" /> Tambah Transaksi</a></Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportExcel} disabled={exporting} data-testid="button-export-transactions">
+            <Download className="h-4 w-4 mr-2" />
+            {exporting ? "Mengunduh..." : "Export Excel"}
+          </Button>
+          <Button asChild data-testid="button-add-transaction">
+            <Link href="/transactions/new"><a className="flex items-center gap-2"><Plus className="h-4 w-4" /> Tambah Transaksi</a></Link>
+          </Button>
+        </div>
       </div>
 
       <div className="bg-card rounded-2xl border border-card-border shadow-sm">

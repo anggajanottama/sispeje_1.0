@@ -30,7 +30,7 @@ export default function AdminSubKegiatanPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<any>(null);
   const [filterYearId, setFilterYearId] = useState(activeFiscalYearId ? String(activeFiscalYearId) : "all");
-  const [form, setForm] = useState({ fiscalYearId: "", code: "", name: "", description: "", pagu: "" });
+  const [form, setForm] = useState({ fiscalYearId: "", code: "", name: "", description: "" });
 
   const [budgetDialogOpen, setBudgetDialogOpen] = useState(false);
   const [budgetSk, setBudgetSk] = useState<any>(null);
@@ -55,13 +55,13 @@ export default function AdminSubKegiatanPage() {
 
   const openCreate = () => {
     setEditItem(null);
-    setForm({ fiscalYearId: filterYearId !== "all" ? filterYearId : "", code: "", name: "", description: "", pagu: "" });
+    setForm({ fiscalYearId: filterYearId !== "all" ? filterYearId : "", code: "", name: "", description: "" });
     setDialogOpen(true);
   };
 
   const openEdit = (item: any) => {
     setEditItem(item);
-    setForm({ fiscalYearId: String(item.fiscalYearId), code: item.code, name: item.name, description: item.description ?? "", pagu: String(item.pagu) });
+    setForm({ fiscalYearId: String(item.fiscalYearId), code: item.code, name: item.name, description: item.description ?? "" });
     setDialogOpen(true);
   };
 
@@ -106,14 +106,13 @@ export default function AdminSubKegiatanPage() {
       toast({ variant: "destructive", title: "Lengkapi semua field wajib" });
       return;
     }
-    const pagu = parseFloat(form.pagu) || 0;
     if (editItem) {
-      updateSk.mutate({ id: editItem.id, data: { code: form.code, name: form.name, description: form.description, pagu } }, {
+      updateSk.mutate({ id: editItem.id, data: { code: form.code, name: form.name, description: form.description, pagu: 0 } }, {
         onSuccess: () => { queryClient.invalidateQueries({ queryKey: getListSubKegiatanQueryKey(skParams) }); setDialogOpen(false); toast({ title: "Berhasil diperbarui" }); },
         onError: () => toast({ variant: "destructive", title: "Gagal" }),
       });
     } else {
-      createSk.mutate({ data: { fiscalYearId: parseInt(form.fiscalYearId), code: form.code, name: form.name, description: form.description, pagu } }, {
+      createSk.mutate({ data: { fiscalYearId: parseInt(form.fiscalYearId), code: form.code, name: form.name, description: form.description, pagu: 0 } }, {
         onSuccess: () => { queryClient.invalidateQueries({ queryKey: getListSubKegiatanQueryKey(skParams) }); setDialogOpen(false); toast({ title: "Berhasil ditambahkan" }); },
         onError: () => toast({ variant: "destructive", title: "Gagal" }),
       });
@@ -212,15 +211,9 @@ export default function AdminSubKegiatanPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Kode *</Label>
-                <Input data-testid="input-sk-code" placeholder="1.02.01" value={form.code} onChange={(e) => setForm(f => ({ ...f, code: e.target.value }))} />
-              </div>
-              <div className="space-y-2">
-                <Label>Pagu Total (Rp)</Label>
-                <Input data-testid="input-sk-pagu" type="number" placeholder="0 (opsional)" value={form.pagu} onChange={(e) => setForm(f => ({ ...f, pagu: e.target.value }))} />
-              </div>
+            <div className="space-y-2">
+              <Label>Kode *</Label>
+              <Input data-testid="input-sk-code" placeholder="1.02.01" value={form.code} onChange={(e) => setForm(f => ({ ...f, code: e.target.value }))} />
             </div>
             <div className="space-y-2">
               <Label>Nama *</Label>
