@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "KCzyLWG00hbTD2OvcaX9x"
+uri = "file://artifacts/sispeje/PANDUAN_DEPLOY.md"
+type = "text"
+title = "Panduan Deploy SISPEJE - For Dummies"
