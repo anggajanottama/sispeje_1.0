@@ -67,15 +67,16 @@ export default function NewTransactionPage() {
       return;
     }
 
-    const formData = new FormData();
-    formData.append("subKegiatanId", subKegiatanId);
-    formData.append("predefinedItemId", predefinedItemId);
-    formData.append("transactionDate", transactionDate);
-    formData.append("amount", amount);
-    formData.append("description", description);
-    if (archiveFile) formData.append("archiveFile", archiveFile);
-
-    createTx.mutate({ data: formData as any }, {
+    createTx.mutate({
+      data: {
+        subKegiatanId: parseInt(subKegiatanId),
+        predefinedItemId: parseInt(predefinedItemId),
+        transactionDate: transactionDate as any,
+        amount: parseFloat(amount),
+        description: description || undefined,
+        archiveFile: archiveFile ?? undefined,
+      }
+    }, {
       onSuccess: (tx: any) => {
         queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey({ subKegiatanId: selectedSkId }) });
         queryClient.invalidateQueries({ queryKey: getGetSubKegiatanQueryKey(selectedSkId) });
@@ -195,7 +196,7 @@ export default function NewTransactionPage() {
           <h2 className="font-semibold text-foreground">Arsip Digital (SPJ)</h2>
           <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
             <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground mb-3">Upload file PDF, JPG, atau PNG (max 10MB)</p>
+            <p className="text-sm text-muted-foreground mb-3">Upload file PDF, JPG, atau PNG (max 1MB)</p>
             <input
               type="file"
               id="archiveFile"

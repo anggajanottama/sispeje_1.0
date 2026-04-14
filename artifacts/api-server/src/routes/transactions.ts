@@ -11,7 +11,7 @@ import {
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1 * 1024 * 1024 } });
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session?.userId) {
@@ -27,8 +27,10 @@ async function getTransactionWithDetails(id: number) {
       id: transactionsTable.id,
       subKegiatanId: transactionsTable.subKegiatanId,
       subKegiatanName: subKegiatanTable.name,
+      subKegiatanCode: subKegiatanTable.code,
       predefinedItemId: transactionsTable.predefinedItemId,
       predefinedItemName: predefinedItemsTable.name,
+      predefinedItemKodeRekening: predefinedItemsTable.kodeRekening,
       transactionDate: transactionsTable.transactionDate,
       amount: transactionsTable.amount,
       description: transactionsTable.description,
@@ -43,12 +45,9 @@ async function getTransactionWithDetails(id: number) {
     .leftJoin(predefinedItemsTable, eq(transactionsTable.predefinedItemId, predefinedItemsTable.id))
     .leftJoin(usersTable, eq(transactionsTable.createdById, usersTable.id))
     .where(eq(transactionsTable.id, id));
-  
+
   if (!tx) return null;
-  return {
-    ...tx,
-    amount: parseFloat(tx.amount),
-  };
+  return { ...tx, amount: parseFloat(tx.amount) };
 }
 
 router.get("/transactions", requireAuth, async (req, res): Promise<void> => {
@@ -66,22 +65,26 @@ router.get("/transactions", requireAuth, async (req, res): Promise<void> => {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
+  const selectFields = {
+    id: transactionsTable.id,
+    subKegiatanId: transactionsTable.subKegiatanId,
+    subKegiatanName: subKegiatanTable.name,
+    subKegiatanCode: subKegiatanTable.code,
+    predefinedItemId: transactionsTable.predefinedItemId,
+    predefinedItemName: predefinedItemsTable.name,
+    predefinedItemKodeRekening: predefinedItemsTable.kodeRekening,
+    transactionDate: transactionsTable.transactionDate,
+    amount: transactionsTable.amount,
+    description: transactionsTable.description,
+    archiveFileName: transactionsTable.archiveFileName,
+    archiveMimeType: transactionsTable.archiveMimeType,
+    createdById: transactionsTable.createdById,
+    createdByName: usersTable.fullName,
+    createdAt: transactionsTable.createdAt,
+  };
+
   const baseQuery = db
-    .select({
-      id: transactionsTable.id,
-      subKegiatanId: transactionsTable.subKegiatanId,
-      subKegiatanName: subKegiatanTable.name,
-      predefinedItemId: transactionsTable.predefinedItemId,
-      predefinedItemName: predefinedItemsTable.name,
-      transactionDate: transactionsTable.transactionDate,
-      amount: transactionsTable.amount,
-      description: transactionsTable.description,
-      archiveFileName: transactionsTable.archiveFileName,
-      archiveMimeType: transactionsTable.archiveMimeType,
-      createdById: transactionsTable.createdById,
-      createdByName: usersTable.fullName,
-      createdAt: transactionsTable.createdAt,
-    })
+    .select(selectFields)
     .from(transactionsTable)
     .leftJoin(subKegiatanTable, eq(transactionsTable.subKegiatanId, subKegiatanTable.id))
     .leftJoin(predefinedItemsTable, eq(transactionsTable.predefinedItemId, predefinedItemsTable.id))
@@ -109,42 +112,50 @@ router.get("/transactions", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/transactions", requireAuth, upload.single("archiveFile"), async (req, res): Promise<void> => {
-  const subKegiatanId = parseInt(req.body.subKegiatanId);
-  const predefinedItemId = parseInt(req.body.predefinedItemId);
-  const amount = parseFloat(req.body.amount);
-  const transactionDate = req.body.transactionDate;
-  const description = req.body.description;
+  try {
+    const subKegiatanId = parseInt(req.body.subKegiatanId);
+    const predefinedItemId = parseInt(req.body.predefinedItemId);
+    const amount = parseFloat(req.body.amount);
+    const transactionDate = req.body.transactionDate;
+    const description = req.body.description || null;
 
-  if (!subKegiatanId || !predefinedItemId || !amount || !transactionDate) {
-    res.status(400).json({ error: "Invalid request", message: "Field wajib tidak lengkap" });
-    return;
+    if (!subKegiatanId || !predefinedItemId || isNaN(amount) || !transactionDate) {
+      res.status(400).json({ error: "Invalid request", message: "Field wajib tidak lengkap" });
+      return;
+    }
+
+    const archiveFile = req.file;
+    let archiveData: string | undefined;
+    let archiveFileName: string | undefined;
+    let archiveMimeType: string | undefined;
+
+    if (archiveFile) {
+      archiveData = archiveFile.buffer.toString("base64");
+      archiveFileName = archiveFile.originalname;
+      archiveMimeType = archiveFile.mimetype;
+    }
+
+    const [tx] = await db.insert(transactionsTable).values({
+      subKegiatanId,
+      predefinedItemId,
+      transactionDate,
+      amount: String(amount),
+      description,
+      archiveFileName,
+      archiveMimeType,
+      archiveData,
+      createdById: req.session.userId,
+    }).returning();
+
+    const result = await getTransactionWithDetails(tx.id);
+    res.status(201).json(result);
+  } catch (err: any) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      res.status(400).json({ error: "File too large", message: "Ukuran file maksimal 1 MB" });
+      return;
+    }
+    res.status(500).json({ error: "Server error", message: err?.message ?? "Terjadi kesalahan server" });
   }
-
-  const archiveFile = req.file;
-  let archiveData: string | undefined;
-  let archiveFileName: string | undefined;
-  let archiveMimeType: string | undefined;
-
-  if (archiveFile) {
-    archiveData = archiveFile.buffer.toString("base64");
-    archiveFileName = archiveFile.originalname;
-    archiveMimeType = archiveFile.mimetype;
-  }
-
-  const [tx] = await db.insert(transactionsTable).values({
-    subKegiatanId,
-    predefinedItemId,
-    transactionDate,
-    amount: String(amount),
-    description,
-    archiveFileName,
-    archiveMimeType,
-    archiveData,
-    createdById: req.session.userId,
-  }).returning();
-
-  const result = await getTransactionWithDetails(tx.id);
-  res.status(201).json(result);
 });
 
 router.get("/transactions/:id", requireAuth, async (req, res): Promise<void> => {
@@ -172,7 +183,7 @@ router.put("/transactions/:id", requireAuth, upload.single("archiveFile"), async
   if (req.body.predefinedItemId) updateData.predefinedItemId = parseInt(req.body.predefinedItemId);
   if (req.body.transactionDate) updateData.transactionDate = req.body.transactionDate;
   if (req.body.amount) updateData.amount = String(parseFloat(req.body.amount));
-  if (req.body.description !== undefined) updateData.description = req.body.description;
+  if (req.body.description !== undefined) updateData.description = req.body.description || null;
 
   const archiveFile = req.file;
   if (archiveFile) {

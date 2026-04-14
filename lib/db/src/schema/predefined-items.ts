@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 export const predefinedItemsTable = pgTable("predefined_items", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  kodeRekening: text("kode_rekening"),
   description: text("description"),
   category: text("category"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

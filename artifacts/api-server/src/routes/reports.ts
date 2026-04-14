@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, transactionsTable, subKegiatanTable, predefinedItemsTable, fiscalYearsTable, usersTable } from "@workspace/db";
+import { db, transactionsTable, subKegiatanTable, subKegiatanBudgetsTable, predefinedItemsTable, fiscalYearsTable, usersTable } from "@workspace/db";
 import { eq, sql, desc } from "drizzle-orm";
 import {
   GetDashboardSummaryQueryParams,
@@ -192,6 +192,100 @@ router.get("/reports/recent-transactions", requireAuth, async (req, res): Promis
     ...tx,
     amount: parseFloat(tx.amount),
   })));
+});
+
+// Grouped transactions report for Excel export: by sub-kegiatan → predefined item
+router.get("/reports/transactions", requireAuth, async (req, res): Promise<void> => {
+  const fiscalYearId = req.query.fiscalYearId ? parseInt(req.query.fiscalYearId as string) : null;
+
+  const subKegiatanList = fiscalYearId
+    ? await db.select().from(subKegiatanTable).where(eq(subKegiatanTable.fiscalYearId, fiscalYearId)).orderBy(subKegiatanTable.code)
+    : await db.select().from(subKegiatanTable).orderBy(subKegiatanTable.code);
+
+  const result = [];
+
+  for (const sk of subKegiatanList) {
+    const itemBudgets = await db
+      .select({
+        predefinedItemId: subKegiatanBudgetsTable.predefinedItemId,
+        predefinedItemName: predefinedItemsTable.name,
+        kodeRekening: predefinedItemsTable.kodeRekening,
+        category: predefinedItemsTable.category,
+        pagu: subKegiatanBudgetsTable.pagu,
+      })
+      .from(subKegiatanBudgetsTable)
+      .leftJoin(predefinedItemsTable, eq(subKegiatanBudgetsTable.predefinedItemId, predefinedItemsTable.id))
+      .where(eq(subKegiatanBudgetsTable.subKegiatanId, sk.id))
+      .orderBy(predefinedItemsTable.category, predefinedItemsTable.name);
+
+    const itemSpending = await db
+      .select({
+        predefinedItemId: transactionsTable.predefinedItemId,
+        predefinedItemName: predefinedItemsTable.name,
+        kodeRekening: predefinedItemsTable.kodeRekening,
+        category: predefinedItemsTable.category,
+        totalSpent: sql<string>`COALESCE(SUM(${transactionsTable.amount}), 0)`,
+        txCount: sql<number>`COUNT(*)`,
+      })
+      .from(transactionsTable)
+      .leftJoin(predefinedItemsTable, eq(transactionsTable.predefinedItemId, predefinedItemsTable.id))
+      .where(eq(transactionsTable.subKegiatanId, sk.id))
+      .groupBy(transactionsTable.predefinedItemId, predefinedItemsTable.name, predefinedItemsTable.kodeRekening, predefinedItemsTable.category)
+      .orderBy(predefinedItemsTable.category, predefinedItemsTable.name);
+
+    const itemMap = new Map<number, any>();
+    for (const b of itemBudgets) {
+      itemMap.set(b.predefinedItemId!, {
+        predefinedItemId: b.predefinedItemId,
+        predefinedItemName: b.predefinedItemName,
+        kodeRekening: b.kodeRekening,
+        category: b.category,
+        pagu: parseFloat(b.pagu),
+        totalSpent: 0,
+        txCount: 0,
+      });
+    }
+    for (const s of itemSpending) {
+      if (itemMap.has(s.predefinedItemId!)) {
+        itemMap.get(s.predefinedItemId!).totalSpent = parseFloat(s.totalSpent);
+        itemMap.get(s.predefinedItemId!).txCount = Number(s.txCount);
+      } else {
+        itemMap.set(s.predefinedItemId!, {
+          predefinedItemId: s.predefinedItemId,
+          predefinedItemName: s.predefinedItemName,
+          kodeRekening: s.kodeRekening,
+          category: s.category,
+          pagu: 0,
+          totalSpent: parseFloat(s.totalSpent),
+          txCount: Number(s.txCount),
+        });
+      }
+    }
+
+    const items = Array.from(itemMap.values()).map(item => ({
+      ...item,
+      remaining: item.pagu - item.totalSpent,
+      utilizationPercent: item.pagu > 0 ? Math.round((item.totalSpent / item.pagu) * 10000) / 100 : 0,
+    }));
+
+    const totalPagu = itemBudgets.length > 0
+      ? itemBudgets.reduce((acc, b) => acc + parseFloat(b.pagu), 0)
+      : parseFloat(sk.pagu);
+    const totalSpent = items.reduce((acc, i) => acc + i.totalSpent, 0);
+
+    result.push({
+      id: sk.id,
+      code: sk.code,
+      name: sk.name,
+      pagu: totalPagu,
+      totalSpent,
+      remaining: totalPagu - totalSpent,
+      utilizationPercent: totalPagu > 0 ? Math.round((totalSpent / totalPagu) * 10000) / 100 : 0,
+      items,
+    });
+  }
+
+  res.json(result);
 });
 
 export default router;

@@ -22,7 +22,7 @@ export default function AdminPredefinedItemsPage() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", description: "", category: "" });
+  const [form, setForm] = useState({ name: "", kodeRekening: "", description: "", category: "" });
 
   const { data: items, isLoading } = useListPredefinedItems({}, {
     query: { queryKey: getListPredefinedItemsQueryKey({}) }
@@ -36,25 +36,26 @@ export default function AdminPredefinedItemsPage() {
 
   const openCreate = () => {
     setEditItem(null);
-    setForm({ name: "", description: "", category: "" });
+    setForm({ name: "", kodeRekening: "", description: "", category: "" });
     setDialogOpen(true);
   };
 
   const openEdit = (item: any) => {
     setEditItem(item);
-    setForm({ name: item.name, description: item.description ?? "", category: item.category ?? "" });
+    setForm({ name: item.name, kodeRekening: item.kodeRekening ?? "", description: item.description ?? "", category: item.category ?? "" });
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
     if (!form.name) { toast({ variant: "destructive", title: "Nama harus diisi" }); return; }
+    const payload = { name: form.name, kodeRekening: form.kodeRekening || undefined, description: form.description || undefined, category: form.category || undefined };
     if (editItem) {
-      updateItem.mutate({ id: editItem.id, data: form }, {
+      updateItem.mutate({ id: editItem.id, data: payload as any }, {
         onSuccess: () => { queryClient.invalidateQueries({ queryKey: getListPredefinedItemsQueryKey({}) }); setDialogOpen(false); toast({ title: "Berhasil diperbarui" }); },
         onError: () => toast({ variant: "destructive", title: "Gagal" }),
       });
     } else {
-      createItem.mutate({ data: form }, {
+      createItem.mutate({ data: payload as any }, {
         onSuccess: () => { queryClient.invalidateQueries({ queryKey: getListPredefinedItemsQueryKey({}) }); setDialogOpen(false); toast({ title: "Berhasil ditambahkan" }); },
         onError: () => toast({ variant: "destructive", title: "Gagal" }),
       });
@@ -89,6 +90,7 @@ export default function AdminPredefinedItemsPage() {
             <thead>
               <tr className="border-b border-border">
                 <th className="text-left p-4 text-muted-foreground font-medium">Nama</th>
+                <th className="text-left p-4 text-muted-foreground font-medium">Kode Rekening</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Kategori</th>
                 <th className="text-left p-4 text-muted-foreground font-medium">Deskripsi</th>
                 <th className="text-center p-4 text-muted-foreground font-medium">Aksi</th>
@@ -98,6 +100,7 @@ export default function AdminPredefinedItemsPage() {
               {itemList.map((item: any) => (
                 <tr key={item.id} data-testid={`item-row-${item.id}`} className="border-b border-border hover:bg-accent/50 transition-colors">
                   <td className="p-4 font-medium text-foreground">{item.name}</td>
+                  <td className="p-4 font-mono text-xs text-muted-foreground">{item.kodeRekening || "-"}</td>
                   <td className="p-4">
                     {item.category ? <Badge variant="secondary" className="text-xs">{item.category}</Badge> : <span className="text-muted-foreground">-</span>}
                   </td>
@@ -123,9 +126,15 @@ export default function AdminPredefinedItemsPage() {
               <Label>Nama *</Label>
               <Input data-testid="input-item-name" placeholder="Honorarium Narasumber" value={form.name} onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))} />
             </div>
-            <div className="space-y-2">
-              <Label>Kategori</Label>
-              <Input data-testid="input-item-category" placeholder="Honorarium / ATK / Konsumsi / dll" value={form.category} onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))} />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Kode Rekening</Label>
+                <Input data-testid="input-item-kode-rekening" placeholder="5.1.02.01.01.0003" value={form.kodeRekening} onChange={(e) => setForm(f => ({ ...f, kodeRekening: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Kategori</Label>
+                <Input data-testid="input-item-category" placeholder="Honorarium / ATK / dll" value={form.category} onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))} />
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Deskripsi</Label>

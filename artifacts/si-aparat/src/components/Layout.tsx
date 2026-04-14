@@ -81,9 +81,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       >
         {/* Logo/Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-sidebar-border">
-          <div>
-            <h1 className="text-lg font-bold text-foreground tracking-tight">Si-APARAT</h1>
-            <p className="text-xs text-muted-foreground">BKPSDM Pamekasan</p>
+          <div className="flex items-center gap-2.5">
+            <img src="/logo.jpg" alt="Logo" className="h-9 w-9 rounded-lg object-cover flex-shrink-0" />
+            <div>
+              <h1 className="text-base font-bold text-foreground tracking-tight leading-tight">SISPEJE</h1>
+              <p className="text-[10px] text-muted-foreground leading-tight">BKPSDM Pamekasan</p>
+            </div>
           </div>
           <button
             className="lg:hidden text-muted-foreground hover:text-foreground"
@@ -200,7 +203,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <h1 className="text-base font-bold">Si-APARAT</h1>
+          <h1 className="text-base font-bold">SISPEJE</h1>
           <div className="w-5" />
         </header>
 

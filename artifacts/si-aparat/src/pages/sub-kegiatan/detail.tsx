@@ -37,6 +37,7 @@ export default function SubKegiatanDetailPage() {
 
   const skData = sk as any;
   const transactions = (txList as any)?.data ?? [];
+  const itemBudgets: any[] = skData?.itemBudgets ?? [];
 
   const handleDeleteTx = (txId: number) => {
     if (!confirm("Hapus transaksi ini?")) return;
@@ -108,6 +109,63 @@ export default function SubKegiatanDetailPage() {
             </div>
           </div>
         </>
+      )}
+
+      {/* Per-item budget absorption */}
+      {!skLoading && itemBudgets.length > 0 && (
+        <div className="bg-card rounded-2xl border border-card-border shadow-sm">
+          <div className="p-5 border-b border-border">
+            <h2 className="font-semibold text-foreground">Serapan Per Jenis Belanja</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Rincian anggaran dan realisasi per item</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="text-left p-4 text-muted-foreground font-medium">Jenis Belanja</th>
+                  <th className="text-left p-4 text-muted-foreground font-medium">Kode Rekening</th>
+                  <th className="text-right p-4 text-muted-foreground font-medium">Pagu</th>
+                  <th className="text-right p-4 text-muted-foreground font-medium">Realisasi</th>
+                  <th className="text-right p-4 text-muted-foreground font-medium">Sisa</th>
+                  <th className="text-center p-4 text-muted-foreground font-medium">Serapan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itemBudgets.map((item: any) => {
+                  const pct = item.utilizationPercent ?? 0;
+                  return (
+                    <tr key={item.predefinedItemId} className="border-b border-border hover:bg-accent/50 transition-colors">
+                      <td className="p-4">
+                        <p className="font-medium text-foreground">{item.predefinedItemName}</p>
+                        {item.category && <p className="text-xs text-muted-foreground">{item.category}</p>}
+                      </td>
+                      <td className="p-4 font-mono text-xs text-muted-foreground">{item.kodeRekening || "-"}</td>
+                      <td className="p-4 text-right font-medium text-foreground">{formatRupiah(item.pagu)}</td>
+                      <td className="p-4 text-right font-medium text-green-600">{formatRupiah(item.totalSpent)}</td>
+                      <td className="p-4 text-right font-medium">
+                        <span className={item.remaining < 0 ? "text-destructive" : "text-foreground"}>{formatRupiah(item.remaining)}</span>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex flex-col items-center gap-1 min-w-[80px]">
+                          <span className="text-xs font-semibold text-primary">{formatPercent(pct)}</span>
+                          <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${Math.min(pct, 100)}%`,
+                                background: pct > 90 ? "hsl(var(--destructive))" : "hsl(var(--primary))",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
 
       {/* Transactions table */}

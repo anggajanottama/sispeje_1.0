@@ -1,8 +1,8 @@
-# Si-APARAT — Budget & Archive Management System
+# SISPEJE — Sistem Pengolahan Data SPJ
 
 ## Overview
 
-Full-stack pnpm workspace monorepo for **Si-APARAT** — a Budget & Archive Management System (SISPEJE) for Bidang Pengembangan Aparatur at BKPSDM Pamekasan, Indonesia.
+Full-stack pnpm workspace monorepo for **SISPEJE** (formerly Si-APARAT) — a Budget & Archive Management System (Sistem Pengolahan Data SPJ) for Bidang Pengembangan Aparatur at BKPSDM Pamekasan, Indonesia.
 
 ## Stack
 

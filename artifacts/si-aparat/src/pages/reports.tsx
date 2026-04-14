@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useGetBudgetUtilization,
@@ -9,15 +10,21 @@ import {
 } from "@workspace/api-client-react";
 import { formatRupiah, formatPercent } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell,
   PieChart, Pie, Legend,
 } from "recharts";
+import * as XLSX from "xlsx";
+import { useToast } from "@/hooks/use-toast";
 
 const COLORS = ["hsl(219,100%,50%)", "hsl(134,61%,41%)", "hsl(28,100%,50%)", "hsl(243,75%,59%)", "hsl(3,100%,59%)", "hsl(198,90%,45%)"];
 
 export default function ReportsPage() {
   const { activeFiscalYearId } = useAuth();
+  const { toast } = useToast();
+  const [exporting, setExporting] = useState(false);
   const params = activeFiscalYearId ? { fiscalYearId: activeFiscalYearId } : {};
 
   const { data: utilization, isLoading: utilLoading } = useGetBudgetUtilization(params, {
@@ -58,11 +65,87 @@ export default function ReportsPage() {
     jumlah: m.amount,
   })) ?? [];
 
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const query = activeFiscalYearId ? `?fiscalYearId=${activeFiscalYearId}` : "";
+      const res = await fetch(`/api/reports/transactions${query}`);
+      if (!res.ok) throw new Error("Gagal mengambil data laporan");
+      const data: any[] = await res.json();
+
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Summary
+      const summaryRows: any[][] = [
+        ["LAPORAN REALISASI ANGGARAN - SISPEJE"],
+        ["BKPSDM Pamekasan"],
+        [activeFiscalYearId ? `Tahun Anggaran: ${activeFiscalYearId}` : "Semua Tahun Anggaran"],
+        [],
+        ["Sub Kegiatan", "Kode", "Pagu (Rp)", "Realisasi (Rp)", "Sisa (Rp)", "Serapan (%)"],
+      ];
+      for (const sk of data) {
+        summaryRows.push([sk.name, sk.code, sk.pagu, sk.totalSpent, sk.remaining, sk.utilizationPercent]);
+      }
+      const totalPagu = data.reduce((acc, sk) => acc + sk.pagu, 0);
+      const totalRealisasi = data.reduce((acc, sk) => acc + sk.totalSpent, 0);
+      const totalSisa = totalPagu - totalRealisasi;
+      summaryRows.push([]);
+      summaryRows.push(["TOTAL", "", totalPagu, totalRealisasi, totalSisa, totalPagu > 0 ? Math.round((totalRealisasi / totalPagu) * 10000) / 100 : 0]);
+
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      wsSummary["!cols"] = [{ wch: 40 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Rekap Per Sub Kegiatan");
+
+      // Sheet 2: Detail per item
+      const detailRows: any[][] = [
+        ["RINCIAN REALISASI PER JENIS BELANJA"],
+        ["BKPSDM Pamekasan"],
+        [],
+        ["Sub Kegiatan", "Kode Sub Kegiatan", "Jenis Belanja", "Kode Rekening", "Pagu (Rp)", "Realisasi (Rp)", "Sisa (Rp)", "Serapan (%)"],
+      ];
+      for (const sk of data) {
+        for (const item of sk.items) {
+          detailRows.push([
+            sk.name,
+            sk.code,
+            item.predefinedItemName ?? "-",
+            item.kodeRekening ?? "-",
+            item.pagu,
+            item.totalSpent,
+            item.remaining,
+            item.utilizationPercent,
+          ]);
+        }
+      }
+
+      const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
+      wsDetail["!cols"] = [{ wch: 40 }, { wch: 15 }, { wch: 35 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, wsDetail, "Rincian Per Jenis Belanja");
+
+      const fileName = activeFiscalYearId
+        ? `Laporan_SISPEJE_TA${activeFiscalYearId}.xlsx`
+        : "Laporan_SISPEJE.xlsx";
+
+      XLSX.writeFile(wb, fileName);
+      toast({ title: "Laporan Excel berhasil diunduh" });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Gagal ekspor", description: err.message });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">Laporan</h1>
-        <p className="text-muted-foreground text-sm mt-0.5">Analisis serapan dan realisasi anggaran</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">Laporan</h1>
+          <p className="text-muted-foreground text-sm mt-0.5">Analisis serapan dan realisasi anggaran</p>
+        </div>
+        <Button onClick={handleExportExcel} disabled={exporting} data-testid="button-export-excel">
+          <Download className="h-4 w-4 mr-2" />
+          {exporting ? "Mengunduh..." : "Export Excel"}
+        </Button>
       </div>
 
       {/* Budget utilization per sub-kegiatan */}
@@ -88,7 +171,6 @@ export default function ReportsPage() {
               </BarChart>
             </ResponsiveContainer>
 
-            {/* Table */}
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -97,22 +179,24 @@ export default function ReportsPage() {
                     <th className="text-right p-3 text-muted-foreground font-medium">Pagu</th>
                     <th className="text-right p-3 text-muted-foreground font-medium">Realisasi</th>
                     <th className="text-right p-3 text-muted-foreground font-medium">Sisa</th>
-                    <th className="text-right p-3 text-muted-foreground font-medium">Serapan</th>
+                    <th className="text-center p-3 text-muted-foreground font-medium">Serapan</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {util.map((item: any) => (
-                    <tr key={item.subKegiatanId} className="border-b border-border hover:bg-accent/50 transition-colors">
+                  {util.map((u: any) => (
+                    <tr key={u.subKegiatanId} className="border-b border-border hover:bg-accent/50">
                       <td className="p-3">
-                        <p className="font-medium text-foreground">{item.subKegiatanCode}</p>
-                        <p className="text-xs text-muted-foreground">{item.subKegiatanName}</p>
+                        <span className="font-mono text-xs text-primary mr-2">{u.subKegiatanCode}</span>
+                        <span className="text-foreground">{u.subKegiatanName}</span>
                       </td>
-                      <td className="p-3 text-right text-foreground">{formatRupiah(item.pagu)}</td>
-                      <td className="p-3 text-right text-foreground">{formatRupiah(item.totalSpent)}</td>
-                      <td className={`p-3 text-right font-medium ${item.remaining < 0 ? "text-destructive" : "text-foreground"}`}>{formatRupiah(item.remaining)}</td>
+                      <td className="p-3 text-right text-foreground">{formatRupiah(u.pagu)}</td>
+                      <td className="p-3 text-right text-green-600 font-medium">{formatRupiah(u.totalSpent)}</td>
                       <td className="p-3 text-right">
-                        <span className={`font-semibold ${item.utilizationPercent > 90 ? "text-destructive" : item.utilizationPercent > 70 ? "text-orange-500" : "text-primary"}`}>
-                          {formatPercent(item.utilizationPercent)}
+                        <span className={u.remaining < 0 ? "text-destructive font-medium" : "text-foreground"}>{formatRupiah(u.remaining)}</span>
+                      </td>
+                      <td className="p-3 text-center">
+                        <span className={`text-xs font-bold ${u.utilizationPercent > 90 ? "text-destructive" : "text-primary"}`}>
+                          {formatPercent(u.utilizationPercent)}
                         </span>
                       </td>
                     </tr>
