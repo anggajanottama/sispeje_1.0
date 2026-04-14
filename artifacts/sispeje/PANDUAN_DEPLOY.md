@@ -187,7 +187,14 @@ Cari dan ubah baris-baris berikut:
 CI_ENVIRONMENT = production
 ```
 
-### 6.2 — Ubah baseURL sesuai domain/IP server Anda
+### 6.2 — Nonaktifkan index.php di URL (wajib)
+
+Tambahkan atau pastikan baris ini ada di `.env`:
+```
+app.indexPage = ''
+```
+
+### 6.3 — Ubah baseURL sesuai domain/IP server Anda
 
 Jika aplikasi diakses di root domain:
 ```
@@ -205,7 +212,7 @@ app.baseURL = 'http://192.168.1.100/sispeje/'
 app.baseURL = 'http://bkpsdm-pamekasan.go.id/sispeje/'
 ```
 
-### 6.3 — Konfigurasi Database MySQL
+### 6.4 — Konfigurasi Database MySQL
 
 Cari bagian database (ada yang dikomentari dengan `#`), ubah menjadi:
 
@@ -219,7 +226,7 @@ database.default.DBPrefix =
 database.default.port = 3306
 ```
 
-### 6.4 — Nonaktifkan SQLite (Database Dev)
+### 6.5 — Nonaktifkan SQLite (Database Dev)
 
 Cari baris yang ada `SQLite3` dan tambahkan `#` di depannya untuk menonaktifkan:
 
@@ -228,7 +235,7 @@ Cari baris yang ada `SQLite3` dan tambahkan `#` di depannya untuk menonaktifkan:
 # database.default.database = writable/sispeje.db
 ```
 
-### 6.5 — Simpan file
+### 6.6 — Simpan file
 
 Tekan `Ctrl+X`, lalu `Y`, lalu `Enter` untuk menyimpan.
 
