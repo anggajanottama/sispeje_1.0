@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 
 export default function ArchivesPage() {
   const { activeFiscalYearId } = useAuth();
-  const [filterSkId, setFilterSkId] = useState<string>("");
+  const [filterSkId, setFilterSkId] = useState<string>("all");
 
   const skParams = activeFiscalYearId ? { fiscalYearId: activeFiscalYearId } : {};
   const { data: skList } = useListSubKegiatan(skParams, {
@@ -23,7 +23,7 @@ export default function ArchivesPage() {
 
   const txParams = {
     fiscalYearId: activeFiscalYearId ?? undefined,
-    subKegiatanId: filterSkId ? parseInt(filterSkId) : undefined,
+    subKegiatanId: filterSkId && filterSkId !== "all" ? parseInt(filterSkId) : undefined,
     limit: 100,
   };
   const { data: txList, isLoading } = useListTransactions(txParams, {
@@ -46,7 +46,7 @@ export default function ArchivesPage() {
             <SelectValue placeholder="Semua Sub Kegiatan" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Semua Sub Kegiatan</SelectItem>
+            <SelectItem value="all">Semua Sub Kegiatan</SelectItem>
             {skData.map((sk: any) => (
               <SelectItem key={sk.id} value={String(sk.id)}>{sk.code} - {sk.name}</SelectItem>
             ))}

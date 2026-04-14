@@ -27,13 +27,13 @@ export default function AdminSubKegiatanPage() {
   const { activeFiscalYearId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<any>(null);
-  const [filterYearId, setFilterYearId] = useState(activeFiscalYearId ? String(activeFiscalYearId) : "");
+  const [filterYearId, setFilterYearId] = useState(activeFiscalYearId ? String(activeFiscalYearId) : "all");
   const [form, setForm] = useState({ fiscalYearId: "", code: "", name: "", description: "", pagu: "" });
 
   const { data: years } = useListFiscalYears({ query: { queryKey: getListFiscalYearsQueryKey() } } as any);
   const yearList = years as any[] ?? [];
 
-  const skParams = filterYearId ? { fiscalYearId: parseInt(filterYearId) } : {};
+  const skParams = filterYearId && filterYearId !== "all" ? { fiscalYearId: parseInt(filterYearId) } : {};
   const { data: skList, isLoading } = useListSubKegiatan(skParams, { query: { queryKey: getListSubKegiatanQueryKey(skParams) } } as any);
   const items = skList as any[] ?? [];
 
@@ -92,7 +92,7 @@ export default function AdminSubKegiatanPage() {
               <SelectValue placeholder="Semua Tahun" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Semua Tahun</SelectItem>
+              <SelectItem value="all">Semua Tahun</SelectItem>
               {yearList.map((y: any) => (
                 <SelectItem key={y.id} value={String(y.id)}>{y.label}</SelectItem>
               ))}
