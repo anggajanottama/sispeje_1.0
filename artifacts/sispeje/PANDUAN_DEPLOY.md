@@ -1,397 +1,574 @@
-# Panduan Deploy SISPEJE ke Server Pribadi
-## (Untuk Pemula / For Dummies)
-
-**Sistem**: SISPEJE — Sistem Pengolahan Data SPJ  
-**Bidang Pengembangan Aparatur — BKPSDM Pamekasan**
+# PANDUAN DEPLOY SISPEJE KE SERVER PRIBADI
+## Sistem Pengolahan Data SPJ — Bidang Pengembangan Aparatur BKPSDM Pamekasan
+### (Panduan Lengkap untuk Pemula)
 
 ---
 
 ## DAFTAR ISI
 
-1. [Kebutuhan Server](#1-kebutuhan-server)
-2. [Cara Install PHP & MySQL (jika belum)](#2-cara-install-php--mysql-jika-belum)
-3. [Cara Install Composer](#3-cara-install-composer)
-4. [Copy File Aplikasi ke Server](#4-copy-file-aplikasi-ke-server)
-5. [Buat Database MySQL](#5-buat-database-mysql)
-6. [Konfigurasi File .env](#6-konfigurasi-file-env)
-7. [Install Dependensi PHP](#7-install-dependensi-php)
-8. [Jalankan Migrasi & Seeder](#8-jalankan-migrasi--seeder)
-9. [Konfigurasi Web Server Apache](#9-konfigurasi-web-server-apache)
-10. [Konfigurasi Web Server Nginx (alternatif)](#10-konfigurasi-web-server-nginx-alternatif)
-11. [Pertama Kali Login](#11-pertama-kali-login)
-12. [Ganti Password Default](#12-ganti-password-default)
-13. [Troubleshooting / Solusi Masalah Umum](#13-troubleshooting--solusi-masalah-umum)
+1. [Persiapan — Kebutuhan Server](#1-persiapan--kebutuhan-server)
+2. [Install PHP 8.3](#2-install-php-83)
+3. [Install MySQL 8](#3-install-mysql-8)
+4. [Install Composer](#4-install-composer)
+5. [Copy File Aplikasi ke Server](#5-copy-file-aplikasi-ke-server)
+6. [Buat Database MySQL](#6-buat-database-mysql)
+7. [Konfigurasi File .env](#7-konfigurasi-file-env)
+8. [Install Dependensi PHP (Composer)](#8-install-dependensi-php-composer)
+9. [Jalankan Migrasi & Data Awal](#9-jalankan-migrasi--data-awal)
+10. [Konfigurasi Apache (Web Server)](#10-konfigurasi-apache-web-server)
+11. [Konfigurasi Nginx (alternatif Apache)](#11-konfigurasi-nginx-alternatif-apache)
+12. [Atur Hak Akses Folder](#12-atur-hak-akses-folder)
+13. [Pertama Kali Login & Ganti Password](#13-pertama-kali-login--ganti-password)
+14. [Troubleshooting — Solusi Masalah Umum](#14-troubleshooting--solusi-masalah-umum)
+15. [Ringkasan Perintah Penting](#15-ringkasan-perintah-penting)
 
 ---
 
-## 1. Kebutuhan Server
+## 1. Persiapan — Kebutuhan Server
 
-Pastikan server Anda memiliki:
+Sebelum mulai, pastikan server Anda memenuhi persyaratan berikut:
 
-| Kebutuhan | Versi Minimal | Cek dengan perintah |
-|-----------|--------------|---------------------|
-| **PHP** | 8.1 atau lebih baru (disarankan 8.3) | `php -v` |
-| **MySQL** | 5.7 atau 8.x | `mysql --version` |
-| **Apache** atau **Nginx** | Versi terbaru | `apache2 -v` atau `nginx -v` |
-| **Composer** | Versi 2 | `composer --version` |
+| Komponen | Versi Minimal | Cara Cek |
+|----------|--------------|----------|
+| **PHP** | 8.1+ (disarankan 8.3) | `php -v` |
+| **MySQL** | 5.7+ atau 8.x | `mysql --version` |
+| **Apache** atau **Nginx** | Terbaru | `apache2 -v` atau `nginx -v` |
+| **Composer** | 2.x | `composer --version` |
 
-**PHP Extensions yang dibutuhkan** (biasanya sudah aktif):
-- `intl`
-- `mbstring`
-- `json`
-- `xml`
-- `curl`
-- `sqlite3` (opsional, untuk dev)
-- `pdo_mysql`
-- `mysqli`
-
-Untuk cek extension PHP yang aktif: `php -m`
-
----
-
-## 2. Cara Install PHP & MySQL (jika belum)
-
-### Di Ubuntu/Debian:
+**PHP Extensions yang wajib aktif:**
 
 ```bash
-# Update paket
+# Cek semua extension yang aktif
+php -m
+
+# Yang harus ada dalam daftar:
+# intl, mbstring, json, xml, curl, zip, gd, fileinfo, pdo_mysql, mysqli
+```
+
+Jika ada yang kurang, install dengan:
+```bash
+sudo apt install php8.3-intl php8.3-mbstring php8.3-xml php8.3-curl \
+  php8.3-zip php8.3-gd php8.3-fileinfo php8.3-mysql -y
+```
+
+---
+
+## 2. Install PHP 8.3
+
+### Ubuntu / Debian:
+
+```bash
+# Update sistem
+sudo apt update && sudo apt upgrade -y
+
+# Tambah repository PHP (jika PHP 8.3 belum tersedia)
+sudo apt install software-properties-common -y
+sudo add-apt-repository ppa:ondrej/php -y
 sudo apt update
 
-# Install PHP 8.3 dan extension yang dibutuhkan
-sudo apt install php8.3 php8.3-cli php8.3-fpm php8.3-mysql php8.3-intl \
-  php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip php8.3-gd -y
+# Install PHP 8.3 beserta semua extension yang dibutuhkan
+sudo apt install php8.3 php8.3-cli php8.3-fpm php8.3-mysql \
+  php8.3-intl php8.3-mbstring php8.3-xml php8.3-curl \
+  php8.3-zip php8.3-gd php8.3-fileinfo -y
 
-# Install MySQL
-sudo apt install mysql-server -y
-
-# Aktifkan dan jalankan MySQL
-sudo systemctl enable mysql
-sudo systemctl start mysql
+# Cek versi PHP
+php -v
 ```
 
-### Di CentOS/RHEL:
+Output yang diharapkan: `PHP 8.3.x ...`
+
+### CentOS / Rocky Linux / RHEL:
 
 ```bash
-sudo yum install php php-mysqlnd php-intl php-mbstring php-xml php-curl php-zip -y
-sudo yum install mysql-server -y
-sudo systemctl enable mysqld
-sudo systemctl start mysqld
+sudo dnf install epel-release -y
+sudo dnf install https://rpms.remirepo.net/enterprise/remi-release-9.rpm -y
+sudo dnf module enable php:remi-8.3 -y
+sudo dnf install php php-cli php-fpm php-mysqlnd php-intl \
+  php-mbstring php-xml php-curl php-zip php-gd php-fileinfo -y
 ```
 
 ---
 
-## 3. Cara Install Composer
+## 3. Install MySQL 8
 
-Composer adalah tools untuk mengelola dependensi PHP.
+### Ubuntu / Debian:
 
 ```bash
-# Download installer Composer
-curl -sS https://getcomposer.org/installer | php
+# Install MySQL Server
+sudo apt install mysql-server -y
 
-# Pindahkan ke folder global
-sudo mv composer.phar /usr/local/bin/composer
+# Aktifkan dan jalankan
+sudo systemctl enable mysql
+sudo systemctl start mysql
 
-# Cek apakah berhasil
+# Cek status
+sudo systemctl status mysql
+
+# Amankan instalasi MySQL (ikuti panduan yang muncul)
+sudo mysql_secure_installation
+```
+
+Saat `mysql_secure_installation` berjalan:
+- **Remove anonymous users?** → Y
+- **Disallow root login remotely?** → Y
+- **Remove test database?** → Y
+- **Reload privilege tables?** → Y
+
+### CentOS / Rocky Linux:
+
+```bash
+sudo dnf install mysql-server -y
+sudo systemctl enable mysqld
+sudo systemctl start mysqld
+
+# Lihat password root sementara
+sudo grep 'temporary password' /var/log/mysqld.log
+
+# Ubah password root
+mysql_secure_installation
+```
+
+---
+
+## 4. Install Composer
+
+Composer adalah tools untuk mengelola library PHP (seperti PhpSpreadsheet yang dipakai untuk export Excel).
+
+```bash
+# Download installer
+curl -sS https://getcomposer.org/installer -o composer-setup.php
+
+# Install secara global
+sudo php composer-setup.php --install-dir=/usr/local/bin --filename=composer
+
+# Hapus file installer
+rm composer-setup.php
+
+# Cek versi
 composer --version
 ```
 
+Output yang diharapkan: `Composer version 2.x.x ...`
+
 ---
 
-## 4. Copy File Aplikasi ke Server
+## 5. Copy File Aplikasi ke Server
 
-Ada dua cara: **via FTP/SFTP** atau **via Git**.
+Pilih salah satu cara di bawah ini:
 
-### Cara A: Upload Manual (FTP/SFTP)
+### Cara A — Upload via FTP/SFTP (Paling Mudah)
 
-1. Download folder `artifacts/sispeje/` dari Replit (klik kanan → Download)
-2. Upload seluruh isi folder ke server menggunakan FileZilla atau WinSCP
-3. Letakkan di: `/var/www/html/sispeje/` (untuk Apache)
+1. **Download** folder `artifacts/sispeje/` dari Replit:
+   - Di Replit, klik kanan folder `artifacts/sispeje` di panel kiri
+   - Pilih **Download**
+   - Ekstrak file zip yang terunduh
 
-### Cara B: Via SSH (dari Replit ke Server)
+2. **Upload** ke server menggunakan **FileZilla** (gratis):
+   - Buka FileZilla
+   - Masukkan: Host = IP server, Username, Password, Port = 22
+   - Drag-drop folder ke `/var/www/html/sispeje/`
+
+### Cara B — Upload via Terminal (SCP)
 
 ```bash
-# Di terminal Replit atau terminal Anda
-scp -r artifacts/sispeje/ user@IP_SERVER:/var/www/html/sispeje/
+# Jalankan perintah ini di komputer lokal Anda (bukan di server)
+scp -r /path/ke/folder/sispeje/ user@IP_SERVER:/var/www/html/
+
+# Contoh:
+scp -r ./sispeje/ admin@192.168.1.100:/var/www/html/
 ```
 
-### Cara C: Clone dari Git (jika sudah di GitHub)
+### Cara C — Git Clone (jika sudah push ke GitHub)
 
 ```bash
-# Di server
+# Di server, masuk ke folder web
 cd /var/www/html/
-git clone https://github.com/AKUN_ANDA/sispeje.git sispeje
+
+# Clone repository
+git clone https://github.com/USERNAME_ANDA/sispeje.git sispeje
 ```
 
-Setelah upload, pastikan struktur folder di server:
+### Hasil Akhir
+
+Setelah upload, struktur folder di server harus seperti ini:
 
 ```
 /var/www/html/sispeje/
-├── app/
-├── public/          ← Ini yang diakses web browser
-├── vendor/          ← Ini akan diisi oleh Composer nanti
-├── writable/
-├── .env
+├── app/                 ← Kode aplikasi (Controller, Model, Views)
+│   ├── Config/
+│   ├── Controllers/
+│   ├── Database/
+│   │   ├── Migrations/
+│   │   └── Seeds/
+│   ├── Filters/
+│   ├── Models/
+│   └── Views/
+├── public/              ← ★ INI yang ditunjuk web server (document root)
+│   ├── index.php
+│   ├── logo.jpg
+│   └── .htaccess
+├── vendor/              ← Akan dibuat oleh Composer (langkah 8)
+├── writable/            ← Log, session, cache (harus bisa ditulis)
+├── .env                 ← ★ File konfigurasi utama (WAJIB diedit)
 ├── composer.json
-└── ...
+└── spark               ← CLI tool untuk migrasi
 ```
 
-**Penting**: Folder `public/` adalah pintu masuk aplikasi. Web server harus diarahkan ke folder ini.
+> **PENTING**: Folder `public/` adalah pintu masuk aplikasi. Web server harus mengarah ke sini, bukan ke folder `sispeje/` utama.
 
 ---
 
-## 5. Buat Database MySQL
+## 6. Buat Database MySQL
 
-### Masuk ke MySQL:
+### Masuk ke MySQL sebagai root:
 
 ```bash
-mysql -u root -p
+sudo mysql -u root -p
 ```
-(Masukkan password root MySQL Anda)
 
-### Buat database dan user baru:
+> Jika MySQL baru diinstall dan belum ada password root: `sudo mysql`
+
+### Buat database dan user:
 
 ```sql
--- Buat database
-CREATE DATABASE sispeje CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Buat database baru
+CREATE DATABASE sispeje
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 
--- Buat user khusus untuk aplikasi (GANTI password sesuai keinginan Anda)
+-- Buat user khusus untuk aplikasi
+-- GANTI 'PasswordKuat123!' dengan password yang Anda inginkan
 CREATE USER 'sispeje_user'@'localhost' IDENTIFIED BY 'PasswordKuat123!';
 
--- Berikan akses ke database
+-- Berikan akses penuh ke database sispeje
 GRANT ALL PRIVILEGES ON sispeje.* TO 'sispeje_user'@'localhost';
 
--- Terapkan perubahan
+-- Simpan perubahan
 FLUSH PRIVILEGES;
+
+-- Cek hasilnya
+SHOW DATABASES;
 
 -- Keluar dari MySQL
 EXIT;
 ```
 
-> **Catat** username, password, dan nama database yang Anda buat. Akan digunakan di langkah berikutnya.
+> **Catat baik-baik:**
+> - Nama database: `sispeje`
+> - Username: `sispeje_user`
+> - Password: *(password yang Anda tentukan)*
 
 ---
 
-## 6. Konfigurasi File .env
+## 7. Konfigurasi File .env
 
-File `.env` berisi pengaturan utama aplikasi. Buka file ini di server:
+File `.env` adalah file konfigurasi utama. Ini yang paling penting untuk diedit dengan benar.
 
 ```bash
+# Buka file .env dengan editor nano
 nano /var/www/html/sispeje/.env
 ```
 
-Cari dan ubah baris-baris berikut:
+### Isi lengkap file .env untuk production:
 
-### 6.1 — Ubah Environment ke Production
+Hapus semua isi lama dan ganti dengan template berikut. Sesuaikan bagian yang ditandai `<GANTI_INI>`:
 
 ```
+#--------------------------------------------------------------------
+# ENVIRONMENT
+#--------------------------------------------------------------------
 CI_ENVIRONMENT = production
-```
 
-### 6.2 — Nonaktifkan index.php di URL (wajib)
+#--------------------------------------------------------------------
+# APP SETTINGS
+#--------------------------------------------------------------------
+# WAJIB: Ganti sesuai URL akses aplikasi Anda
+# Contoh jika di root domain:   http://192.168.1.100/
+# Contoh jika di subfolder:     http://192.168.1.100/sispeje/
+# Contoh dengan domain:         http://bkpsdm.pamekasan.go.id/sispeje/
+app.baseURL = 'http://<DOMAIN_ATAU_IP>/<SUBFOLDER_JIKA_ADA>/'
 
-Tambahkan atau pastikan baris ini ada di `.env`:
-```
+# WAJIB: Jangan diubah, biarkan kosong agar URL bersih tanpa index.php
 app.indexPage = ''
+
+#--------------------------------------------------------------------
+# DATABASE — MySQL Production
+#--------------------------------------------------------------------
+database.default.DBDriver   = MySQLi
+database.default.hostname   = localhost
+database.default.database   = sispeje
+database.default.username   = sispeje_user
+database.default.password   = PasswordKuat123!
+database.default.DBPrefix   =
+database.default.port       = 3306
+database.default.charset    = utf8mb4
+database.default.DBCollat   = utf8mb4_unicode_ci
 ```
 
-### 6.3 — Ubah baseURL sesuai domain/IP server Anda
+### Contoh nyata untuk berbagai skenario:
 
-Jika aplikasi diakses di root domain:
+**Skenario A — Akses lewat IP langsung di root:**
 ```
-app.baseURL = 'http://DOMAIN_ATAU_IP_SERVER/'
-```
-
-Jika aplikasi diakses di subfolder (misal: `/sispeje/`):
-```
-app.baseURL = 'http://DOMAIN_ATAU_IP_SERVER/sispeje/'
+app.baseURL = 'http://192.168.1.100/'
 ```
 
-Contoh nyata:
+**Skenario B — Akses lewat IP di subfolder /sispeje:**
 ```
 app.baseURL = 'http://192.168.1.100/sispeje/'
-app.baseURL = 'http://bkpsdm-pamekasan.go.id/sispeje/'
 ```
 
-### 6.4 — Konfigurasi Database MySQL
-
-Cari bagian database (ada yang dikomentari dengan `#`), ubah menjadi:
-
+**Skenario C — Akses lewat domain di subfolder:**
 ```
-database.default.hostname = localhost
-database.default.database = sispeje
-database.default.username = sispeje_user
-database.default.password = PasswordKuat123!
-database.default.DBDriver = MySQLi
-database.default.DBPrefix =
-database.default.port = 3306
+app.baseURL = 'http://bkpsdm.pamekasan.go.id/sispeje/'
 ```
 
-### 6.5 — Nonaktifkan SQLite (Database Dev)
-
-Cari baris yang ada `SQLite3` dan tambahkan `#` di depannya untuk menonaktifkan:
-
+**Skenario D — Akses lewat domain di root (domain khusus):**
 ```
-# database.default.DBDriver = SQLite3
-# database.default.database = writable/sispeje.db
+app.baseURL = 'http://sispeje.pamekasan.go.id/'
 ```
 
-### 6.6 — Simpan file
+### Simpan file:
 
-Tekan `Ctrl+X`, lalu `Y`, lalu `Enter` untuk menyimpan.
+Tekan `Ctrl+X` → ketik `Y` → tekan `Enter`
 
 ---
 
-## 7. Install Dependensi PHP
+## 8. Install Dependensi PHP (Composer)
 
-Masuk ke folder aplikasi dan jalankan Composer:
+Langkah ini menginstall semua library PHP yang dibutuhkan, termasuk PhpSpreadsheet (untuk export Excel ke laporan).
 
 ```bash
+# Masuk ke folder aplikasi
 cd /var/www/html/sispeje/
 
-# Install semua dependensi (tanpa tools pengembangan)
+# Install dependensi (mode production, tanpa dev tools)
 composer install --no-dev --optimize-autoloader
 ```
 
-Tunggu hingga selesai. Ini akan membuat folder `vendor/` berisi library yang dibutuhkan.
+Proses ini membutuhkan koneksi internet dan mungkin memakan waktu 1-3 menit. Tunggu sampai muncul:
+
+```
+Generating optimized autoload files
+Generated optimized autoload files successfully
+```
+
+Jika muncul error memori:
+```bash
+php -d memory_limit=512M /usr/local/bin/composer install --no-dev --optimize-autoloader
+```
 
 ---
 
-## 8. Jalankan Migrasi & Seeder
+## 9. Jalankan Migrasi & Data Awal
 
-Migrasi akan membuat tabel-tabel di database MySQL. Seeder akan mengisi data awal (user admin dan operator).
+Migrasi akan membuat semua tabel di database MySQL. Seeder mengisi data awal (user admin dan operator).
 
 ```bash
 cd /var/www/html/sispeje/
 
-# Buat tabel di database
+# Buat semua tabel di database
 php spark migrate
 
-# Isi data awal (admin dan operator default)
+# Isi data awal (user default)
 php spark db:seed InitialSeeder
 ```
 
-Jika berhasil, Anda akan melihat output seperti:
+### Output yang diharapkan untuk migrasi:
+
 ```
-Running: CreateUsersTable
-Running: CreateFiscalYearsTable
-Running: CreateSubKegiatanTable
-...
+Running: 2024-01-01-000001_CreateUsersTable
+Running: 2024-01-01-000002_CreateFiscalYearsTable
+Running: 2024-01-01-000003_CreateSubKegiatanTable
+Running: 2024-01-01-000004_CreatePredefinedItemsTable
+Running: 2024-01-01-000005_CreateSubKegiatanBudgetsTable
+Running: 2024-01-01-000006_CreateTransactionsTable
+```
+
+### Output yang diharapkan untuk seeder:
+
+```
 Seeded: InitialSeeder
 ```
 
+### Verifikasi tabel berhasil dibuat:
+
+```bash
+mysql -u sispeje_user -p sispeje -e "SHOW TABLES;"
+```
+
+Harus muncul daftar tabel: `fiscal_years`, `predefined_items`, `sub_kegiatan`, `sub_kegiatan_budgets`, `transactions`, `users`
+
 ---
 
-## 9. Konfigurasi Web Server Apache
+## 10. Konfigurasi Apache (Web Server)
 
-### 9.1 — Aktifkan mod_rewrite (wajib)
+### 10.1 — Aktifkan mod_rewrite (wajib untuk CI4)
 
 ```bash
 sudo a2enmod rewrite
 sudo systemctl restart apache2
 ```
 
-### 9.2 — Buat Virtual Host
+### 10.2A — Konfigurasi Virtual Host (jika aplikasi di root domain)
+
+Gunakan ini jika aplikasi diakses di root domain, contoh: `http://sispeje.server.com/`
 
 ```bash
 sudo nano /etc/apache2/sites-available/sispeje.conf
 ```
 
-Isi dengan konfigurasi berikut. **Ganti** `DOMAIN_ANDA` sesuai nama domain atau IP server:
+Isi dengan:
 
 ```apache
 <VirtualHost *:80>
-    ServerName DOMAIN_ANDA
+    ServerName GANTI_DOMAIN_ATAU_IP_ANDA
     DocumentRoot /var/www/html/sispeje/public
 
     <Directory /var/www/html/sispeje/public>
-        Options Indexes FollowSymLinks
+        Options Indexes FollowSymLinks MultiViews
         AllowOverride All
         Require all granted
     </Directory>
 
-    ErrorLog ${APACHE_LOG_DIR}/sispeje_error.log
+    ErrorLog  ${APACHE_LOG_DIR}/sispeje_error.log
     CustomLog ${APACHE_LOG_DIR}/sispeje_access.log combined
 </VirtualHost>
 ```
 
-> Jika aplikasi diakses di subfolder (bukan root domain), gunakan konfigurasi di bawah ini:
+Aktifkan:
+```bash
+sudo a2ensite sispeje.conf
+sudo a2dissite 000-default.conf   # nonaktifkan default (opsional)
+sudo systemctl reload apache2
+```
+
+### 10.2B — Konfigurasi Alias (jika aplikasi di subfolder /sispeje)
+
+Gunakan ini jika aplikasi diakses di subfolder, contoh: `http://SERVER/sispeje/`
+
+Tambahkan ke file konfigurasi Apache utama atau buat file baru:
+
+```bash
+sudo nano /etc/apache2/conf-available/sispeje.conf
+```
+
+Isi dengan:
 
 ```apache
 Alias /sispeje /var/www/html/sispeje/public
 
 <Directory /var/www/html/sispeje/public>
-    Options Indexes FollowSymLinks
+    Options Indexes FollowSymLinks MultiViews
     AllowOverride All
     Require all granted
 </Directory>
 ```
 
-### 9.3 — Aktifkan konfigurasi dan restart Apache
-
+Aktifkan:
 ```bash
-# Aktifkan site
-sudo a2ensite sispeje.conf
-
-# Nonaktifkan default site (opsional)
-sudo a2dissite 000-default.conf
-
-# Restart Apache
-sudo systemctl restart apache2
+sudo a2enconf sispeje
+sudo systemctl reload apache2
 ```
 
-### 9.4 — Atur permission folder
+### 10.3 — Verifikasi .htaccess berfungsi
+
+File `public/.htaccess` sudah ada di dalam aplikasi. Isinya mengarahkan semua request ke `index.php`.
 
 ```bash
-# Berikan hak akses folder writable ke web server
-sudo chown -R www-data:www-data /var/www/html/sispeje/writable/
-sudo chmod -R 775 /var/www/html/sispeje/writable/
+# Cek apakah .htaccess ada
+ls -la /var/www/html/sispeje/public/.htaccess
 ```
+
+Jika tidak ada, buat dengan isi berikut:
+
+```bash
+cat > /var/www/html/sispeje/public/.htaccess << 'EOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php/$1 [L]
+</IfModule>
+EOF
+```
+
+> **Jika menggunakan subfolder** `/sispeje/`, ubah `RewriteBase /` menjadi `RewriteBase /sispeje/`
 
 ---
 
-## 10. Konfigurasi Web Server Nginx (alternatif)
+## 11. Konfigurasi Nginx (alternatif Apache)
 
-Jika menggunakan Nginx:
+Lewati bagian ini jika sudah menggunakan Apache di langkah 10.
 
 ```bash
 sudo nano /etc/nginx/sites-available/sispeje
 ```
 
-Isi dengan:
+### Untuk aplikasi di root domain:
 
 ```nginx
 server {
     listen 80;
-    server_name DOMAIN_ANDA;
+    server_name GANTI_DOMAIN_ATAU_IP_ANDA;
     root /var/www/html/sispeje/public;
 
     index index.php index.html;
+    charset utf-8;
 
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }
 
     location ~ \.php$ {
-        include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+        fastcgi_index index.php;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
     }
 
-    location ~ /\.ht {
+    location ~ /\.(ht|env) {
         deny all;
     }
 
-    error_log /var/log/nginx/sispeje_error.log;
+    # Batas ukuran upload file (sesuaikan jika perlu)
+    client_max_body_size 10M;
+
+    error_log  /var/log/nginx/sispeje_error.log;
     access_log /var/log/nginx/sispeje_access.log;
 }
 ```
 
+### Untuk aplikasi di subfolder /sispeje:
+
+```nginx
+server {
+    listen 80;
+    server_name GANTI_DOMAIN_ATAU_IP_ANDA;
+    root /var/www/html;
+
+    location /sispeje/ {
+        alias /var/www/html/sispeje/public/;
+        try_files $uri $uri/ /sispeje/index.php?$query_string;
+
+        location ~ \.php$ {
+            fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+            fastcgi_index index.php;
+            fastcgi_param SCRIPT_FILENAME /var/www/html/sispeje/public$fastcgi_script_name;
+            include fastcgi_params;
+        }
+    }
+}
+```
+
+### Aktifkan dan restart Nginx:
+
 ```bash
-# Aktifkan konfigurasi
+# Buat symlink untuk mengaktifkan konfigurasi
 sudo ln -s /etc/nginx/sites-available/sispeje /etc/nginx/sites-enabled/
 
-# Test konfigurasi
+# Test konfigurasi (pastikan tidak ada error)
 sudo nginx -t
 
 # Restart Nginx
@@ -400,182 +577,383 @@ sudo systemctl restart nginx
 
 ---
 
-## 11. Pertama Kali Login
+## 12. Atur Hak Akses Folder
 
-Buka browser dan akses:
+Langkah ini wajib dilakukan agar PHP bisa menulis log, session, dan cache.
 
-```
-http://DOMAIN_ATAU_IP_SERVER/
-atau
-http://DOMAIN_ATAU_IP_SERVER/sispeje/
-```
-
-Gunakan akun default berikut:
-
-| Role | Username | Password |
-|------|----------|----------|
-| **Admin** | `admin` | `admin123` |
-| **Operator** | `operator` | `operator123` |
-
-> **SANGAT PENTING**: Segera ganti password setelah login pertama!
-
----
-
-## 12. Ganti Password Default
-
-Setelah login sebagai Admin:
-
-1. Klik menu **Admin → Pengguna** di sidebar kiri
-2. Klik tombol **Edit** di samping user `admin`
-3. Masukkan password baru yang kuat (minimal 8 karakter, kombinasi huruf dan angka)
-4. Klik **Simpan**
-5. Ulangi untuk user `operator`
-
----
-
-## 13. Troubleshooting / Solusi Masalah Umum
-
-### ❌ Halaman 403 Forbidden
-
-**Penyebab**: Apache tidak punya izin membaca folder aplikasi  
-**Solusi**:
 ```bash
-sudo chown -R www-data:www-data /var/www/html/sispeje/
-sudo chmod -R 755 /var/www/html/sispeje/
+# Berikan kepemilikan ke user web server (www-data untuk Apache/Nginx di Ubuntu)
+sudo chown -R www-data:www-data /var/www/html/sispeje/writable/
+
+# Atur permission
+sudo chmod -R 775 /var/www/html/sispeje/writable/
+
+# Pastikan folder writable ada
+ls -la /var/www/html/sispeje/writable/
+```
+
+Anda harus melihat folder: `cache/`, `debugbar/`, `logs/`, `session/`, `uploads/`
+
+```bash
+# Jika folder session atau cache belum ada, buat manual:
+sudo mkdir -p /var/www/html/sispeje/writable/{cache,logs,session,uploads}
+sudo chown -R www-data:www-data /var/www/html/sispeje/writable/
 sudo chmod -R 775 /var/www/html/sispeje/writable/
 ```
 
 ---
 
-### ❌ Halaman 404 Not Found / URL tidak ditemukan
+## 13. Pertama Kali Login & Ganti Password
 
-**Penyebab**: mod_rewrite Apache belum aktif, atau `.htaccess` tidak terbaca  
-**Solusi**:
+### Buka browser dan akses aplikasi:
+
+- Jika di root domain: `http://IP_ATAU_DOMAIN/`
+- Jika di subfolder: `http://IP_ATAU_DOMAIN/sispeje/`
+
+Anda akan langsung diarahkan ke halaman login.
+
+### Akun bawaan (default):
+
+| Role | Username | Password | Akses |
+|------|----------|----------|-------|
+| **Admin** | `admin` | `admin123` | Semua fitur termasuk manajemen user |
+| **Operator** | `operator` | `operator123` | Input transaksi, lihat laporan |
+
+> ⚠️ **WAJIB**: Ganti kedua password ini segera setelah login pertama!
+
+### Cara ganti password:
+
+1. Login sebagai **admin**
+2. Klik menu **Admin → Pengguna** di sidebar kiri
+3. Klik tombol **Edit** di samping user `admin`
+4. Isi field **Password Baru** dengan password kuat (min. 8 karakter, kombinasi huruf + angka + simbol)
+5. Klik **Simpan**
+6. Ulangi untuk user `operator`
+
+### Cara ganti password operator (login sebagai admin):
+
+Operator tidak bisa ganti password sendiri — hanya admin yang bisa mengubahnya melalui menu Pengguna.
+
+---
+
+## 14. Troubleshooting — Solusi Masalah Umum
+
+### ❌ Halaman 403 Forbidden
+
+**Penyebab**: Web server tidak punya izin membaca folder aplikasi.
+
 ```bash
-# Aktifkan mod_rewrite
-sudo a2enmod rewrite
-sudo systemctl restart apache2
+# Perbaiki kepemilikan file
+sudo chown -R www-data:www-data /var/www/html/sispeje/
 
-# Pastikan AllowOverride All ada di konfigurasi Apache
-# (lihat langkah 9.2)
+# Perbaiki permission
+sudo find /var/www/html/sispeje/ -type d -exec chmod 755 {} \;
+sudo find /var/www/html/sispeje/ -type f -exec chmod 644 {} \;
+sudo chmod -R 775 /var/www/html/sispeje/writable/
 ```
 
 ---
 
-### ❌ Error "CI_ENVIRONMENT is not defined"
+### ❌ Halaman 404 Not Found (semua URL selain halaman utama)
 
-**Penyebab**: File `.env` tidak terbaca  
-**Solusi**: Pastikan file `.env` ada di root folder aplikasi (bukan di dalam `public/`)  
+**Penyebab**: `mod_rewrite` Apache belum aktif, atau `.htaccess` tidak dibaca.
+
 ```bash
-ls -la /var/www/html/sispeje/.env
+# 1. Aktifkan mod_rewrite
+sudo a2enmod rewrite
+sudo systemctl restart apache2
+
+# 2. Pastikan AllowOverride All ada di konfigurasi Apache (lihat langkah 10)
+
+# 3. Cek apakah .htaccess ada
+ls -la /var/www/html/sispeje/public/.htaccess
+```
+
+Untuk Nginx: pastikan konfigurasi `try_files` sudah benar (lihat langkah 11).
+
+---
+
+### ❌ URL mengandung /index.php/ (contoh: /index.php/dashboard)
+
+**Penyebab**: Setting `app.indexPage` di file `.env` belum diset kosong.
+
+**Solusi**: Buka `.env` dan pastikan ada baris ini:
+```
+app.indexPage = ''
+```
+
+---
+
+### ❌ Setelah login langsung keluar / redirect ke login lagi
+
+**Penyebab**: Salah satu dari:
+1. `app.baseURL` di `.env` tidak sesuai dengan URL yang diakses di browser
+2. Folder `writable/session/` tidak bisa ditulis
+
+**Solusi**:
+```bash
+# Perbaiki folder session
+sudo chown -R www-data:www-data /var/www/html/sispeje/writable/session/
+sudo chmod -R 775 /var/www/html/sispeje/writable/session/
+```
+
+Pastikan baseURL di `.env` **persis sama** dengan URL yang Anda ketik di browser:
+- Jika akses via `http://192.168.1.100/sispeje/` → baseURL harus `http://192.168.1.100/sispeje/`
+- Jika akses via `http://sispeje.server.local/` → baseURL harus `http://sispeje.server.local/`
+
+---
+
+### ❌ Login selalu gagal (username/password salah padahal sudah benar)
+
+**Penyebab**: Data seeder belum dijalankan, atau database belum terhubung.
+
+```bash
+cd /var/www/html/sispeje/
+
+# Cek apakah tabel users ada dan berisi data
+mysql -u sispeje_user -p sispeje -e "SELECT id, username, role FROM users;"
+```
+
+Jika tabel kosong atau tidak ada:
+```bash
+php spark migrate
+php spark db:seed InitialSeeder
 ```
 
 ---
 
 ### ❌ Error koneksi database
 
-**Penyebab**: Konfigurasi database salah di `.env`  
-**Solusi**:
-1. Cek lagi username, password, dan nama database di `.env`
-2. Test koneksi:
+**Penyebab**: Konfigurasi database di `.env` salah.
+
 ```bash
-mysql -u sispeje_user -p sispeje
+# Test koneksi MySQL secara langsung
+mysql -u sispeje_user -p -h localhost sispeje
+
+# Jika berhasil masuk, konfigurasi database sudah benar
 ```
-Jika bisa masuk, berarti konfigurasi sudah benar.
+
+Cek `.env` — pastikan tidak ada spasi di sekitar tanda `=`:
+```
+# BENAR:
+database.default.password = PasswordKuat123!
+
+# SALAH (jangan ada tanda kutip):
+database.default.password = "PasswordKuat123!"
+```
+
+---
+
+### ❌ Export Excel tidak berfungsi
+
+**Penyebab**: Library PhpSpreadsheet belum terinstall.
+
+```bash
+cd /var/www/html/sispeje/
+
+# Pastikan vendor ada
+ls vendor/phpoffice/
+
+# Jika tidak ada, jalankan ulang:
+composer install --no-dev --optimize-autoloader
+```
+
+---
+
+### ❌ Upload file SPJ gagal / ukuran file terlalu besar
+
+**Penyebab**: Batas upload PHP terlalu kecil.
+
+```bash
+# Temukan file php.ini yang aktif
+php --ini | grep "Loaded Configuration"
+
+# Edit file php.ini
+sudo nano /etc/php/8.3/apache2/php.ini
+```
+
+Cari dan ubah nilai berikut:
+```ini
+upload_max_filesize = 10M
+post_max_size = 12M
+max_execution_time = 60
+memory_limit = 256M
+```
+
+Restart Apache:
+```bash
+sudo systemctl restart apache2
+```
 
 ---
 
 ### ❌ Gambar logo tidak muncul
 
-**Penyebab**: File `logo.jpg` tidak ada di folder `public/`  
-**Solusi**: Pastikan file `logo.jpg` ada di `/var/www/html/sispeje/public/logo.jpg`
+**Penyebab**: File `logo.jpg` tidak ada di folder `public/`.
 
----
-
-### ❌ Upload file SPJ gagal
-
-**Penyebab**: Ukuran file melebihi batas (default: 1MB) atau folder upload tidak bisa ditulis  
-**Solusi**:
 ```bash
-# Berikan izin writable
-sudo chown -R www-data:www-data /var/www/html/sispeje/writable/
-sudo chmod -R 775 /var/www/html/sispeje/writable/
-```
+# Cek keberadaan logo
+ls -la /var/www/html/sispeje/public/logo.jpg
 
-Untuk menaikkan batas upload, edit `/etc/php/8.3/apache2/php.ini`:
-```ini
-upload_max_filesize = 5M
-post_max_size = 6M
+# Jika tidak ada, copy dari tempat lain atau upload manual
 ```
 
 ---
 
-### ❌ Halaman putih / blank setelah login
+### ❌ Halaman putih / blank sama sekali
 
-**Penyebab**: Error PHP tersembunyi  
-**Solusi**: Aktifkan tampilan error sementara di `.env`:
+**Penyebab**: Error PHP tersembunyi di mode production.
+
+**Solusi sementara** — aktifkan mode development untuk melihat error:
+```bash
+nano /var/www/html/sispeje/.env
+```
+
+Ubah:
 ```
 CI_ENVIRONMENT = development
 ```
-Setelah masalah teridentifikasi, kembalikan ke `production`.
+
+Refresh browser, catat error yang muncul, lalu kembalikan ke `production` setelah masalah terselesaikan.
 
 ---
 
-### ❌ Session/Login selalu keluar sendiri
+### ❌ Cek log error aplikasi
 
-**Penyebab**: Folder session tidak bisa ditulis  
-**Solusi**:
 ```bash
-sudo chown -R www-data:www-data /var/www/html/sispeje/writable/session/
-sudo chmod -R 775 /var/www/html/sispeje/writable/session/
+# Log CI4 (CodeIgniter)
+tail -50 /var/www/html/sispeje/writable/logs/log-$(date +%Y-%m-%d).log
+
+# Log Apache
+sudo tail -50 /var/log/apache2/sispeje_error.log
+
+# Log Nginx
+sudo tail -50 /var/log/nginx/sispeje_error.log
+
+# Log MySQL
+sudo tail -50 /var/log/mysql/error.log
 ```
 
 ---
 
-## Ringkasan Perintah Penting
+## 15. Ringkasan Perintah Penting
 
 ```bash
-# Masuk ke folder aplikasi
+#=============================================================
+# SETUP AWAL (jalankan sekali saat pertama deploy)
+#=============================================================
+
 cd /var/www/html/sispeje/
 
-# Install dependensi
+# 1. Install dependensi PHP
 composer install --no-dev --optimize-autoloader
 
-# Jalankan migrasi
+# 2. Buat tabel database
 php spark migrate
 
-# Isi data awal
+# 3. Isi data awal (user admin + operator)
 php spark db:seed InitialSeeder
 
-# Rollback migrasi (jika perlu ulang)
-php spark migrate:rollback
+# 4. Atur permission folder
+sudo chown -R www-data:www-data writable/
+sudo chmod -R 775 writable/
+
+
+#=============================================================
+# PEMELIHARAAN RUTIN
+#=============================================================
 
 # Cek status migrasi
 php spark migrate:status
 
-# Cache route (percepat di production)
+# Rollback migrasi terakhir (hati-hati: data bisa hilang)
+php spark migrate:rollback
+
+# Optimasi cache untuk production
 php spark optimize
 
-# Restart Apache
+# Bersihkan cache
+php spark cache:clear
+
+
+#=============================================================
+# RESTART WEB SERVER
+#=============================================================
+
+# Apache
 sudo systemctl restart apache2
 
-# Lihat log error Apache
+# Nginx
+sudo systemctl restart nginx
+
+# PHP-FPM
+sudo systemctl restart php8.3-fpm
+
+
+#=============================================================
+# MONITORING LOG
+#=============================================================
+
+# Log real-time CI4
+tail -f /var/www/html/sispeje/writable/logs/log-$(date +%Y-%m-%d).log
+
+# Log Apache
 sudo tail -f /var/log/apache2/sispeje_error.log
 
-# Lihat log error CI4
-tail -f /var/www/html/sispeje/writable/logs/log-$(date +%Y-%m-%d).log
+# Log Nginx
+sudo tail -f /var/log/nginx/sispeje_error.log
+
+
+#=============================================================
+# UPDATE APLIKASI (jika ada versi baru)
+#=============================================================
+
+cd /var/www/html/sispeje/
+
+# 1. Backup database dulu!
+mysqldump -u sispeje_user -p sispeje > backup_sispeje_$(date +%Y%m%d).sql
+
+# 2. Copy file baru
+# (upload file baru via FTP/SCP)
+
+# 3. Update dependensi
+composer install --no-dev --optimize-autoloader
+
+# 4. Jalankan migrasi baru (jika ada)
+php spark migrate
+
+# 5. Bersihkan cache
+php spark cache:clear
 ```
 
 ---
 
-## Kontak & Dukungan
+## Checklist Deploy (Centang Satu per Satu)
 
-Jika masih ada masalah, cek:
-- **Log CI4**: `/var/www/html/sispeje/writable/logs/`
-- **Log Apache**: `/var/log/apache2/sispeje_error.log`
-- **Log MySQL**: `/var/log/mysql/error.log`
+```
+[ ] PHP 8.1+ terinstall (cek: php -v)
+[ ] MySQL terinstall dan berjalan (cek: systemctl status mysql)
+[ ] Composer terinstall (cek: composer --version)
+[ ] File aplikasi sudah dicopy ke /var/www/html/sispeje/
+[ ] Database 'sispeje' sudah dibuat di MySQL
+[ ] File .env sudah diedit:
+    [ ] CI_ENVIRONMENT = production
+    [ ] app.baseURL = sesuai URL server
+    [ ] app.indexPage = ''   ← JANGAN SAMPAI LUPA!
+    [ ] Database credentials sudah diisi
+[ ] composer install sudah dijalankan (folder vendor/ ada)
+[ ] php spark migrate sudah dijalankan (tabel database terbuat)
+[ ] php spark db:seed InitialSeeder sudah dijalankan (user terbuat)
+[ ] Apache/Nginx sudah dikonfigurasi dengan benar
+[ ] mod_rewrite Apache sudah aktif (a2enmod rewrite)
+[ ] Permission folder writable/ sudah diatur (www-data)
+[ ] Bisa login dengan admin / admin123
+[ ] Bisa login dengan operator / operator123
+[ ] Password sudah diganti dari default
+```
 
 ---
 
-*Panduan ini dibuat untuk SISPEJE — Sistem Pengolahan Data SPJ*  
-*Bidang Pengembangan Aparatur — BKPSDM Pamekasan*
+*SISPEJE — Sistem Pengolahan Data SPJ*  
+*Bidang Pengembangan Aparatur — BKPSDM Pamekasan*  
+*Dibuat dengan CodeIgniter 4 + PHP 8.3 + MySQL 8 + Bootstrap 5*
