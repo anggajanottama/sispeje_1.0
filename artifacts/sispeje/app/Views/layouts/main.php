@@ -97,40 +97,40 @@
         </div>
         <div class="sidebar-nav">
             <div class="nav-item">
-                <a href="/dashboard" class="<?= str_contains(current_url(), '/dashboard') || current_url() === base_url('/') ? 'active' : '' ?>">
+                <a href="<?= site_url('dashboard') ?>" class="<?= str_contains(current_url(), '/dashboard') || current_url() === base_url('/') ? 'active' : '' ?>">
                     <i class="bi bi-grid-1x2-fill"></i> Dashboard
                 </a>
             </div>
             <div class="nav-section">Anggaran</div>
             <div class="nav-item">
-                <a href="/sub-kegiatan" class="<?= str_contains(current_url(), '/sub-kegiatan') ? 'active' : '' ?>">
+                <a href="<?= site_url('sub-kegiatan') ?>" class="<?= str_contains(current_url(), '/sub-kegiatan') ? 'active' : '' ?>">
                     <i class="bi bi-diagram-3-fill"></i> Sub Kegiatan
                 </a>
             </div>
             <div class="nav-item">
-                <a href="/transaksi" class="<?= str_contains(current_url(), '/transaksi') ? 'active' : '' ?>">
+                <a href="<?= site_url('transaksi') ?>" class="<?= str_contains(current_url(), '/transaksi') ? 'active' : '' ?>">
                     <i class="bi bi-receipt-cutoff"></i> Transaksi
                 </a>
             </div>
             <div class="nav-item">
-                <a href="/laporan" class="<?= str_contains(current_url(), '/laporan') ? 'active' : '' ?>">
+                <a href="<?= site_url('laporan') ?>" class="<?= str_contains(current_url(), '/laporan') ? 'active' : '' ?>">
                     <i class="bi bi-file-earmark-bar-graph-fill"></i> Laporan
                 </a>
             </div>
             <?php if (session()->get('role') === 'admin'): ?>
             <div class="nav-section">Admin</div>
             <div class="nav-item">
-                <a href="/tahun-anggaran" class="<?= str_contains(current_url(), '/tahun-anggaran') ? 'active' : '' ?>">
+                <a href="<?= site_url('tahun-anggaran') ?>" class="<?= str_contains(current_url(), '/tahun-anggaran') ? 'active' : '' ?>">
                     <i class="bi bi-calendar3"></i> Tahun Anggaran
                 </a>
             </div>
             <div class="nav-item">
-                <a href="/jenis-belanja" class="<?= str_contains(current_url(), '/jenis-belanja') ? 'active' : '' ?>">
+                <a href="<?= site_url('jenis-belanja') ?>" class="<?= str_contains(current_url(), '/jenis-belanja') ? 'active' : '' ?>">
                     <i class="bi bi-tags-fill"></i> Jenis Belanja
                 </a>
             </div>
             <div class="nav-item">
-                <a href="/admin/pengguna" class="<?= str_contains(current_url(), '/admin/pengguna') ? 'active' : '' ?>">
+                <a href="<?= site_url('admin/pengguna') ?>" class="<?= str_contains(current_url(), '/admin/pengguna') ? 'active' : '' ?>">
                     <i class="bi bi-people-fill"></i> Pengguna
                 </a>
             </div>
@@ -150,7 +150,7 @@
                     <?= ucfirst(session()->get('role')) ?>
                 </span>
                 <span class="text-muted" style="font-size:.85rem;"><?= esc(session()->get('full_name')) ?></span>
-                <a href="/logout" class="btn btn-sm btn-outline-secondary">
+                <a href="<?= site_url('logout') ?>" class="btn btn-sm btn-outline-secondary">
                     <i class="bi bi-box-arrow-right"></i> Keluar
                 </a>
             </div>

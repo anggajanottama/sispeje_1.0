@@ -25,10 +25,10 @@ class AdminController extends Controller
         $role     = $this->request->getPost('role');
 
         if (!$username || !$password || !$fullName || !in_array($role, ['admin', 'operator'])) {
-            return redirect()->to('/admin/pengguna')->with('error', 'Semua field wajib diisi dengan benar.');
+            return redirect()->to('admin/pengguna')->with('error', 'Semua field wajib diisi dengan benar.');
         }
         if ($model->where('username', $username)->countAllResults() > 0) {
-            return redirect()->to('/admin/pengguna')->with('error', 'Username sudah digunakan.');
+            return redirect()->to('admin/pengguna')->with('error', 'Username sudah digunakan.');
         }
 
         $model->insert([
@@ -39,7 +39,7 @@ class AdminController extends Controller
             'is_active'     => 1,
         ]);
 
-        return redirect()->to('/admin/pengguna')->with('success', 'Pengguna berhasil ditambahkan.');
+        return redirect()->to('admin/pengguna')->with('success', 'Pengguna berhasil ditambahkan.');
     }
 
     public function updateUser(int $id)
@@ -54,16 +54,16 @@ class AdminController extends Controller
             $data['password_hash'] = password_hash($password, PASSWORD_BCRYPT);
         }
         $model->update($id, $data);
-        return redirect()->to('/admin/pengguna')->with('success', 'Pengguna berhasil diperbarui.');
+        return redirect()->to('admin/pengguna')->with('success', 'Pengguna berhasil diperbarui.');
     }
 
     public function deleteUser(int $id)
     {
         if ($id === session()->get('user_id')) {
-            return redirect()->to('/admin/pengguna')->with('error', 'Tidak dapat menghapus akun sendiri.');
+            return redirect()->to('admin/pengguna')->with('error', 'Tidak dapat menghapus akun sendiri.');
         }
         $model = new UserModel();
         $model->delete($id);
-        return redirect()->to('/admin/pengguna')->with('success', 'Pengguna berhasil dihapus.');
+        return redirect()->to('admin/pengguna')->with('success', 'Pengguna berhasil dihapus.');
     }
 }

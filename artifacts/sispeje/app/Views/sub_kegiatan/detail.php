@@ -4,7 +4,7 @@
 <?php function rupiah($n) { return 'Rp ' . number_format((float)$n, 0, ',', '.'); } ?>
 
 <div class="mb-3">
-    <a href="/sub-kegiatan" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
+    <a href="<?= site_url('sub-kegiatan') ?>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
 </div>
 
 <div class="card mb-3">

@@ -26,10 +26,10 @@ class PredefinedItemController extends Controller
             'category'      => $this->request->getPost('category') ?: null,
         ];
         if (!$data['name']) {
-            return redirect()->to('/jenis-belanja')->with('error', 'Nama jenis belanja wajib diisi.');
+            return redirect()->to('jenis-belanja')->with('error', 'Nama jenis belanja wajib diisi.');
         }
         $model->insert($data);
-        return redirect()->to('/jenis-belanja')->with('success', 'Jenis belanja berhasil ditambahkan.');
+        return redirect()->to('jenis-belanja')->with('success', 'Jenis belanja berhasil ditambahkan.');
     }
 
     public function update(int $id)
@@ -41,13 +41,13 @@ class PredefinedItemController extends Controller
             'description'   => $this->request->getPost('description') ?: null,
             'category'      => $this->request->getPost('category') ?: null,
         ]);
-        return redirect()->to('/jenis-belanja')->with('success', 'Jenis belanja berhasil diperbarui.');
+        return redirect()->to('jenis-belanja')->with('success', 'Jenis belanja berhasil diperbarui.');
     }
 
     public function delete(int $id)
     {
         $model = new PredefinedItemModel();
         $model->delete($id);
-        return redirect()->to('/jenis-belanja')->with('success', 'Jenis belanja berhasil dihapus.');
+        return redirect()->to('jenis-belanja')->with('success', 'Jenis belanja berhasil dihapus.');
     }
 }

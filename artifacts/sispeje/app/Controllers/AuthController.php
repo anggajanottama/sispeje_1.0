@@ -10,7 +10,7 @@ class AuthController extends Controller
     public function login()
     {
         if (session()->get('user_id')) {
-            return redirect()->to('/dashboard');
+            return redirect()->to('dashboard');
         }
         return view('auth/login', [
             'error'   => session()->getFlashdata('error'),
@@ -27,7 +27,7 @@ class AuthController extends Controller
         $user = $userModel->findByUsername($username);
 
         if (!$user || !password_verify($password, $user['password_hash'])) {
-            return redirect()->to('/login')->with('error', 'Username atau password salah.');
+            return redirect()->to('login')->with('error', 'Username atau password salah.');
         }
 
         session()->set([
@@ -37,12 +37,12 @@ class AuthController extends Controller
             'role'      => $user['role'],
         ]);
 
-        return redirect()->to('/dashboard');
+        return redirect()->to('dashboard');
     }
 
     public function logout()
     {
         session()->destroy();
-        return redirect()->to('/login')->with('success', 'Anda telah berhasil keluar.');
+        return redirect()->to('login')->with('success', 'Anda telah berhasil keluar.');
     }
 }

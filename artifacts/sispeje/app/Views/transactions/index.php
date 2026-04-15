@@ -34,10 +34,10 @@
                 </select>
             </div>
             <div class="col-sm-3 d-flex gap-2">
-                <a href="/transaksi/baru" class="btn btn-primary btn-sm flex-grow-1">
+                <a href="<?= site_url('transaksi/baru') ?>" class="btn btn-primary btn-sm flex-grow-1">
                     <i class="bi bi-plus-lg"></i> Tambah
                 </a>
-                <a href="/laporan/export-transaksi?fy=<?= $fyId ?>" class="btn btn-outline-success btn-sm">
+                <a href="<?= site_url('laporan/export-transaksi') ?>?fy=<?= $fyId ?>" class="btn btn-outline-success btn-sm">
                     <i class="bi bi-file-earmark-excel"></i>
                 </a>
             </div>
@@ -82,7 +82,7 @@
                     <td class="text-end fw-semibold rupiah text-nowrap"><?= rupiah($tx['amount']) ?></td>
                     <td class="text-center">
                         <?php if ($tx['archive_filename']): ?>
-                        <a href="/transaksi/<?= $tx['id'] ?>/arsip" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:.75rem">
+                        <a href="<?= site_url('transaksi/' . $tx['id'] . '/arsip') ?>" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:.75rem">
                             <i class="bi bi-paperclip"></i> Lihat
                         </a>
                         <?php else: ?>
@@ -91,10 +91,10 @@
                     </td>
                     <td class="text-center">
                         <div class="btn-group btn-group-sm">
-                            <a href="/transaksi/<?= $tx['id'] ?>/edit" class="btn btn-outline-secondary" title="Edit">
+                            <a href="<?= site_url('transaksi/' . $tx['id'] . '/edit') ?>" class="btn btn-outline-secondary" title="Edit">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <form method="post" action="/transaksi/<?= $tx['id'] ?>/hapus" class="d-inline" onsubmit="return confirm('Hapus transaksi ini?')">
+                            <form method="post" action="<?= site_url('transaksi/' . $tx['id'] . '/hapus') ?>" class="d-inline" onsubmit="return confirm('Hapus transaksi ini?')">
                                 <?= csrf_field() ?>
                                 <button class="btn btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
                             </form>

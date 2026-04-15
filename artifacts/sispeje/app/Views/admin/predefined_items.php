@@ -48,7 +48,7 @@
                                 data-desc="<?= esc($item['description'] ?? '') ?>">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <form method="post" action="/jenis-belanja/<?= $item['id'] ?>/hapus" class="d-inline"
+                            <form method="post" action="<?= site_url('jenis-belanja/' . $item['id'] . '/hapus') ?>" class="d-inline"
                                 onsubmit="return confirm('Hapus jenis belanja ini?')">
                                 <?= csrf_field() ?>
                                 <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
@@ -68,7 +68,7 @@
 <!-- Modal Tambah -->
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog">
-        <form method="post" action="/jenis-belanja" class="modal-content">
+        <form method="post" action="<?= site_url('jenis-belanja') ?>" class="modal-content">
             <?= csrf_field() ?>
             <div class="modal-header">
                 <h6 class="modal-title fw-semibold">Tambah Jenis Belanja</h6>

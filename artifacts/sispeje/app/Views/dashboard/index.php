@@ -73,7 +73,7 @@ $pct  = $pagu > 0 ? min(100, round($real / $pagu * 100, 1)) : 0;
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="fw-semibold">Sub Kegiatan</span>
-                <a href="/sub-kegiatan" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
+                <a href="<?= site_url('sub-kegiatan') ?>" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
@@ -122,7 +122,7 @@ $pct  = $pagu > 0 ? min(100, round($real / $pagu * 100, 1)) : 0;
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="fw-semibold">Transaksi Terbaru</span>
-                <a href="/transaksi" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
+                <a href="<?= site_url('transaksi') ?>" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
             </div>
             <div class="list-group list-group-flush rounded-bottom">
                 <?php if (empty($recentTx)): ?>

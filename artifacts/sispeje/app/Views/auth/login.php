@@ -39,7 +39,7 @@
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="/login">
+            <form method="post" action="<?= site_url('login') ?>">
                 <?= csrf_field() ?>
                 <div class="mb-3">
                     <label class="form-label">Username</label>

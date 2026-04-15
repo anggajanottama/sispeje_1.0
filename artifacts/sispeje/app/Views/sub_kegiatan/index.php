@@ -47,7 +47,7 @@
                 <tr>
                     <td><span class="badge bg-light text-dark border"><?= esc($sk['code']) ?></span></td>
                     <td>
-                        <a href="/sub-kegiatan/<?= $sk['id'] ?>" class="text-decoration-none fw-semibold"><?= esc($sk['name']) ?></a>
+                        <a href="<?= site_url('sub-kegiatan/' . $sk['id']) ?>" class="text-decoration-none fw-semibold"><?= esc($sk['name']) ?></a>
                         <?php if ($sk['description']): ?>
                         <div class="text-muted" style="font-size:.75rem"><?= esc(mb_substr($sk['description'], 0, 60)) ?></div>
                         <?php endif; ?>
@@ -76,7 +76,7 @@
                                 data-name="<?= esc($sk['name']) ?>" data-desc="<?= esc($sk['description'] ?? '') ?>">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <form method="post" action="/sub-kegiatan/<?= $sk['id'] ?>/hapus" class="d-inline"
+                            <form method="post" action="<?= site_url('sub-kegiatan/' . $sk['id'] . '/hapus') ?>" class="d-inline"
                                 onsubmit="return confirm('Hapus sub kegiatan ini?')">
                                 <?= csrf_field() ?>
                                 <button class="btn btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -96,7 +96,7 @@
 <!-- Modal Tambah -->
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog">
-        <form method="post" action="/sub-kegiatan" class="modal-content">
+        <form method="post" action="<?= site_url('sub-kegiatan') ?>" class="modal-content">
             <?= csrf_field() ?>
             <div class="modal-header">
                 <h6 class="modal-title fw-semibold">Tambah Sub Kegiatan</h6>

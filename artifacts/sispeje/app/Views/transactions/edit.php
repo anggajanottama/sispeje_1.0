@@ -8,7 +8,7 @@
                 <h6 class="fw-semibold mb-0">Edit Transaksi #<?= $tx['id'] ?></h6>
             </div>
             <div class="card-body">
-                <form method="post" action="/transaksi/<?= $tx['id'] ?>/edit" enctype="multipart/form-data">
+                <form method="post" action="<?= site_url('transaksi/' . $tx['id'] . '/edit') ?>" enctype="multipart/form-data">
                     <?= csrf_field() ?>
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -47,7 +47,7 @@
                             <label class="form-label fw-semibold">Arsip Baru <small class="text-muted">(maks. 1 MB, kosongkan jika tidak diubah)</small></label>
                             <?php if ($tx['archive_filename']): ?>
                             <div class="mb-1">
-                                <small>Saat ini: <a href="/transaksi/<?= $tx['id'] ?>/arsip" target="_blank"><?= esc($tx['archive_filename']) ?></a></small>
+                                <small>Saat ini: <a href="<?= site_url('transaksi/' . $tx['id'] . '/arsip') ?>" target="_blank"><?= esc($tx['archive_filename']) ?></a></small>
                             </div>
                             <?php endif; ?>
                             <input type="file" name="archive" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
@@ -60,7 +60,7 @@
                             <button type="submit" class="btn btn-primary px-4">
                                 <i class="bi bi-save me-1"></i> Perbarui
                             </button>
-                            <a href="/transaksi" class="btn btn-outline-secondary px-4">Batal</a>
+                            <a href="<?= site_url('transaksi') ?>" class="btn btn-outline-secondary px-4">Batal</a>
                         </div>
                     </div>
                 </form>

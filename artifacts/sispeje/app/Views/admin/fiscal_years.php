@@ -32,7 +32,7 @@
                         <?php if ($y['is_active']): ?>
                         <span class="badge bg-success">Aktif</span>
                         <?php else: ?>
-                        <form method="post" action="/tahun-anggaran/<?= $y['id'] ?>/aktifkan" class="d-inline">
+                        <form method="post" action="<?= site_url('tahun-anggaran/' . $y['id'] . '/aktifkan') ?>" class="d-inline">
                             <?= csrf_field() ?>
                             <button class="btn btn-outline-success btn-sm py-0 px-2" style="font-size:.75rem">Aktifkan</button>
                         </form>
@@ -45,7 +45,7 @@
                                 <i class="bi bi-pencil"></i>
                             </button>
                             <?php if (!$y['is_active']): ?>
-                            <form method="post" action="/tahun-anggaran/<?= $y['id'] ?>/hapus" class="d-inline"
+                            <form method="post" action="<?= site_url('tahun-anggaran/' . $y['id'] . '/hapus') ?>" class="d-inline"
                                 onsubmit="return confirm('Hapus tahun anggaran ini?')">
                                 <?= csrf_field() ?>
                                 <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
@@ -64,7 +64,7 @@
 <!-- Modal Tambah -->
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog">
-        <form method="post" action="/tahun-anggaran" class="modal-content">
+        <form method="post" action="<?= site_url('tahun-anggaran') ?>" class="modal-content">
             <?= csrf_field() ?>
             <div class="modal-header">
                 <h6 class="modal-title fw-semibold">Tambah Tahun Anggaran</h6>

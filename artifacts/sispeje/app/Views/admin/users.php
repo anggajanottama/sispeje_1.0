@@ -44,7 +44,7 @@
                                 <i class="bi bi-pencil"></i>
                             </button>
                             <?php if ($u['id'] !== session()->get('user_id')): ?>
-                            <form method="post" action="/admin/pengguna/<?= $u['id'] ?>/hapus" class="d-inline"
+                            <form method="post" action="<?= site_url('admin/pengguna/' . $u['id'] . '/hapus') ?>" class="d-inline"
                                 onsubmit="return confirm('Hapus pengguna ini?')">
                                 <?= csrf_field() ?>
                                 <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
@@ -62,7 +62,7 @@
 <!-- Modal Tambah -->
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog">
-        <form method="post" action="/admin/pengguna" class="modal-content">
+        <form method="post" action="<?= site_url('admin/pengguna') ?>" class="modal-content">
             <?= csrf_field() ?>
             <div class="modal-header">
                 <h6 class="modal-title fw-semibold">Tambah Pengguna</h6>

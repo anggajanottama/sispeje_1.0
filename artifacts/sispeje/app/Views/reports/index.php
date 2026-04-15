@@ -16,10 +16,10 @@
                 </select>
             </div>
             <div class="col-sm-8 d-flex gap-2">
-                <a href="/laporan/export-laporan?fy=<?= $fyId ?>" class="btn btn-success btn-sm">
+                <a href="<?= site_url('laporan/export-laporan') ?>?fy=<?= $fyId ?>" class="btn btn-success btn-sm">
                     <i class="bi bi-file-earmark-excel"></i> Export Laporan Realisasi
                 </a>
-                <a href="/laporan/export-transaksi?fy=<?= $fyId ?>" class="btn btn-outline-success btn-sm">
+                <a href="<?= site_url('laporan/export-transaksi') ?>?fy=<?= $fyId ?>" class="btn btn-outline-success btn-sm">
                     <i class="bi bi-file-earmark-excel"></i> Export Daftar Transaksi
                 </a>
             </div>

@@ -12,7 +12,7 @@
                 <div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div>
                 <?php endif; ?>
 
-                <form method="post" action="/transaksi/baru" enctype="multipart/form-data">
+                <form method="post" action="<?= site_url('transaksi/baru') ?>" enctype="multipart/form-data">
                     <?= csrf_field() ?>
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -62,7 +62,7 @@
                             <button type="submit" class="btn btn-primary px-4">
                                 <i class="bi bi-save me-1"></i> Simpan
                             </button>
-                            <a href="/transaksi" class="btn btn-outline-secondary px-4">Batal</a>
+                            <a href="<?= site_url('transaksi') ?>" class="btn btn-outline-secondary px-4">Batal</a>
                         </div>
                     </div>
                 </form>

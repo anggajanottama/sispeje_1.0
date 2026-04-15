@@ -78,7 +78,7 @@ class TransactionController extends Controller
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             if ($file->getSize() > self::MAX_ARCHIVE_BYTES) {
-                return redirect()->to('/transaksi/baru')->with('error', 'Ukuran arsip maksimal 1 MB.');
+                return redirect()->to('transaksi/baru')->with('error', 'Ukuran arsip maksimal 1 MB.');
             }
             $archiveName = $file->getClientName();
             $archiveMime = $file->getMimeType();
@@ -99,14 +99,14 @@ class TransactionController extends Controller
             'created_by'         => session()->get('user_id'),
         ]);
 
-        return redirect()->to('/transaksi')->with('success', 'Transaksi berhasil disimpan.');
+        return redirect()->to('transaksi')->with('success', 'Transaksi berhasil disimpan.');
     }
 
     public function edit(int $id)
     {
         $txModel = new TransactionModel();
         $tx = $txModel->getOneWithRelations($id);
-        if (!$tx) return redirect()->to('/transaksi')->with('error', 'Transaksi tidak ditemukan.');
+        if (!$tx) return redirect()->to('transaksi')->with('error', 'Transaksi tidak ditemukan.');
 
         $fyModel = new FiscalYearModel();
         $skModel = new SubKegiatanModel();
@@ -127,7 +127,7 @@ class TransactionController extends Controller
     {
         $txModel = new TransactionModel();
         $tx = $txModel->find($id);
-        if (!$tx) return redirect()->to('/transaksi')->with('error', 'Transaksi tidak ditemukan.');
+        if (!$tx) return redirect()->to('transaksi')->with('error', 'Transaksi tidak ditemukan.');
 
         $file = $this->request->getFile('archive');
         $archiveName = $tx['archive_filename'];
@@ -155,14 +155,14 @@ class TransactionController extends Controller
             'archive_mime'       => $archiveMime,
         ]);
 
-        return redirect()->to('/transaksi')->with('success', 'Transaksi berhasil diperbarui.');
+        return redirect()->to('transaksi')->with('success', 'Transaksi berhasil diperbarui.');
     }
 
     public function delete(int $id)
     {
         $txModel = new TransactionModel();
         $txModel->delete($id);
-        return redirect()->to('/transaksi')->with('success', 'Transaksi berhasil dihapus.');
+        return redirect()->to('transaksi')->with('success', 'Transaksi berhasil dihapus.');
     }
 
     public function downloadArchive(int $id)
@@ -171,7 +171,7 @@ class TransactionController extends Controller
         $tx = $db->table('transactions')->select('archive_filename, archive_data, archive_mime')->where('id', $id)->get()->getRowArray();
 
         if (!$tx || !$tx['archive_data']) {
-            return redirect()->to('/transaksi')->with('error', 'Arsip tidak ditemukan.');
+            return redirect()->to('transaksi')->with('error', 'Arsip tidak ditemukan.');
         }
 
         $response = service('response');
