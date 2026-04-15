@@ -1,3 +1,18 @@
+<?php
+// Ambil semua tahun anggaran untuk selector
+$_fyModel   = new \App\Models\FiscalYearModel();
+$_allYears  = $_fyModel->orderBy('year', 'DESC')->findAll();
+$_activeFY  = $_fyModel->getActive();
+
+// Tahun yang sedang dipilih (dari session, atau fallback ke tahun aktif)
+$_selFyId   = session()->get('selected_fy_id') ?? ($_activeFY['id'] ?? 0);
+$_selFyObj  = $_fyModel->find($_selFyId);
+if (!$_selFyObj && $_activeFY) {
+    $_selFyId  = $_activeFY['id'];
+    $_selFyObj = $_activeFY;
+}
+$_selFyLabel = $_selFyObj['label'] ?? 'Pilih Tahun';
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -89,7 +104,7 @@
     <!-- Sidebar -->
     <nav class="sidebar">
         <div class="sidebar-brand">
-            <img src="/logo.jpg" alt="BKPSDM Pamekasan">
+            <img src="<?= base_url('logo.jpg') ?>" alt="BKPSDM Pamekasan" onerror="this.style.display='none'">
             <div class="sidebar-brand-text">
                 <div class="name">SISPEJE</div>
                 <div class="sub">BKPSDM Pamekasan</div>
@@ -146,6 +161,32 @@
         <div class="topbar">
             <div class="topbar-title"><?= esc($title ?? 'SISPEJE') ?></div>
             <div class="topbar-user">
+                <!-- Selector Tahun Anggaran -->
+                <?php if (!empty($_allYears)): ?>
+                <div class="dropdown me-1">
+                    <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-calendar3"></i> <?= esc($_selFyLabel) ?>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-header" style="font-size:.7rem">Pilih Tahun Anggaran</span></li>
+                        <?php foreach ($_allYears as $_fy): ?>
+                        <li>
+                            <form method="post" action="<?= site_url('switch-fy') ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="fy_id" value="<?= $_fy['id'] ?>">
+                                <input type="hidden" name="back_url" value="dashboard">
+                                <button type="submit" class="dropdown-item <?= $_fy['id'] == $_selFyId ? 'active' : '' ?>">
+                                    <?= esc($_fy['label']) ?>
+                                    <?php if ($_fy['is_active']): ?>
+                                    <span class="badge bg-success ms-1" style="font-size:.6rem">Aktif</span>
+                                    <?php endif; ?>
+                                </button>
+                            </form>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+                <?php endif; ?>
                 <span class="badge bg-<?= session()->get('role') === 'admin' ? 'primary' : 'secondary' ?> badge-role">
                     <?= ucfirst(session()->get('role')) ?>
                 </span>

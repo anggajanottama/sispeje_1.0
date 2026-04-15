@@ -18,7 +18,7 @@ class FiscalYearModel extends Model
 
     public function activateYear(int $id): void
     {
-        $this->set('is_active', 0)->update();
-        $this->update($id, ['is_active' => 1]);
+        $this->db->table($this->table)->set('is_active', 0)->update();
+        $this->db->table($this->table)->where('id', $id)->set('is_active', 1)->update();
     }
 }

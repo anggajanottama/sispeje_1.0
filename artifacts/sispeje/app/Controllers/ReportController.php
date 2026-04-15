@@ -48,7 +48,7 @@ class ReportController extends Controller
     {
         $fyModel  = new FiscalYearModel();
         $txModel  = new TransactionModel();
-        $fyId     = (int)($this->request->getGet('fy') ?: ($fyModel->getActive()['id'] ?? 0));
+        $_sessF = session()->get('selected_fy_id'); $fyId = (int)($this->request->getGet('fy') ?: ($_sessF ?: ($fyModel->getActive()['id'] ?? 0)));
         $fy       = $fyId ? $fyModel->find($fyId) : null;
 
         $rows = $fyId ? $txModel->getReportGrouped($fyId) : [];
@@ -101,7 +101,7 @@ class ReportController extends Controller
     {
         $fyModel  = new FiscalYearModel();
         $txModel  = new TransactionModel();
-        $fyId     = (int)($this->request->getGet('fy') ?: ($fyModel->getActive()['id'] ?? 0));
+        $_sessF = session()->get('selected_fy_id'); $fyId = (int)($this->request->getGet('fy') ?: ($_sessF ?: ($fyModel->getActive()['id'] ?? 0)));
         $fy       = $fyId ? $fyModel->find($fyId) : null;
 
         $filters  = $fyId ? ['fiscal_year_id' => $fyId] : [];

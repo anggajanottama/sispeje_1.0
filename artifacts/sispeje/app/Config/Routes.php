@@ -57,6 +57,9 @@ $routes->group('laporan', ['filter' => 'auth'], function ($routes) {
     $routes->get('export-transaksi', 'ReportController::exportTransaksi');
 });
 
+// Ganti Tahun Anggaran Aktif (session)
+$routes->post('switch-fy', 'FiscalYearController::switchSession', ['filter' => 'auth']);
+
 // Admin - Manajemen Pengguna
 $routes->group('admin/pengguna', ['filter' => 'admin'], function ($routes) {
     $routes->get('/', 'AdminController::users');

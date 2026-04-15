@@ -17,7 +17,10 @@ class DashboardController extends Controller
         $skModel   = new SubKegiatanModel();
 
         $activeFY  = $fyModel->getActive();
-        $fyId      = $activeFY['id'] ?? null;
+        // Gunakan tahun yang dipilih di session, atau fallback ke tahun aktif
+        $sessionFyId = session()->get('selected_fy_id');
+        $fyId = $sessionFyId ?: ($activeFY['id'] ?? null);
+        $activeFY = $fyId ? ($fyModel->find($fyId) ?? $activeFY) : $activeFY;
 
         $stats = [
             'total_transaksi' => 0,

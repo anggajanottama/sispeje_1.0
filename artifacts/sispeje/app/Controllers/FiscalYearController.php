@@ -53,6 +53,25 @@ class FiscalYearController extends Controller
     public function activate(int $id)
     {
         $this->model->activateYear($id);
+        $year = $this->model->find($id);
+        session()->set('selected_fy_id', $id);
+        session()->set('selected_fy_label', $year['label'] ?? '');
         return redirect()->to('tahun-anggaran')->with('success', 'Tahun anggaran diaktifkan.');
+    }
+
+    public function switchSession()
+    {
+        $fyId = (int) $this->request->getPost('fy_id');
+        $back = $this->request->getPost('back_url') ?: 'dashboard';
+
+        if ($fyId > 0) {
+            $year = $this->model->find($fyId);
+            if ($year) {
+                session()->set('selected_fy_id', $fyId);
+                session()->set('selected_fy_label', $year['label'] ?? '');
+            }
+        }
+
+        return redirect()->to($back);
     }
 }

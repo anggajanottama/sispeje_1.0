@@ -15,7 +15,8 @@ class SubKegiatanController extends Controller
         $fyModel  = new FiscalYearModel();
         $skModel  = new SubKegiatanModel();
         $activeFY = $fyModel->getActive();
-        $fyId     = (int)($this->request->getGet('fy') ?: ($activeFY['id'] ?? 0));
+        $_sessF   = session()->get('selected_fy_id');
+        $fyId     = (int)($this->request->getGet('fy') ?: ($_sessF ?: ($activeFY['id'] ?? 0)));
 
         return view('sub_kegiatan/index', [
             'title'       => 'Sub Kegiatan',

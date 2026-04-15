@@ -20,7 +20,7 @@ class TransactionController extends Controller
         $piModel  = new PredefinedItemModel();
 
         $activeFY  = $fyModel->getActive();
-        $fyId      = (int)($this->request->getGet('fy') ?: ($activeFY['id'] ?? 0));
+        $_sessF = session()->get('selected_fy_id'); $fyId = (int)($this->request->getGet('fy') ?: ($_sessF ?: ($activeFY['id'] ?? 0)));
         $skId      = (int)($this->request->getGet('sk') ?: 0);
         $piId      = (int)($this->request->getGet('pi') ?: 0);
         $page      = max(1, (int)($this->request->getGet('page') ?: 1));
@@ -57,7 +57,8 @@ class TransactionController extends Controller
         $skModel = new SubKegiatanModel();
         $piModel = new PredefinedItemModel();
         $activeFY = $fyModel->getActive();
-        $fyId = $activeFY['id'] ?? null;
+        $_sessF   = session()->get('selected_fy_id');
+        $fyId     = $_sessF ?: ($activeFY['id'] ?? null);
 
         return view('transactions/create', [
             'title'          => 'Tambah Transaksi',
