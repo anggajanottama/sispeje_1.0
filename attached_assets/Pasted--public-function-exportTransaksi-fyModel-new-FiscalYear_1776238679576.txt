@@ -1,0 +1,51 @@
+ public function exportTransaksi()
+    {
+        $fyModel  = new FiscalYearModel();
+        $txModel  = new TransactionModel();
+        $_sessF = session()->get('selected_fy_id'); $fyId = (int)($this->request->getGet('fy') ?: ($_sessF ?: ($fyModel->getActive()['id'] ?? 0)));
+        $fy       = $fyId ? $fyModel->find($fyId) : null;
+
+        $filters  = $fyId ? ['fiscal_year_id' => $fyId] : [];
+        $result   = $txModel->getListWithRelations($filters, 9999, 0);
+        $rows     = $result['data'];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Daftar Transaksi');
+
+        $sheet->mergeCells('A1:H1');
+        $sheet->setCellValue('A1', 'DAFTAR TRANSAKSI - SISPEJE');
+        $sheet->mergeCells('A2:H2');
+        $sheet->setCellValue('A2', 'BKPSDM Pamekasan - ' . ($fy ? $fy['label'] : 'Semua Tahun'));
+
+        $headers = ['No', 'Tanggal', 'Sub Kegiatan', 'Kode Rekening', 'Jenis Belanja', 'Keterangan', 'Jumlah (Rp)', 'Arsip'];
+        foreach ($headers as $i => $h) {
+            $sheet->setCellValueByColumnAndRow($i + 1, 4, $h);
+        }
+
+        $rowNum = 5;
+        $no = 1;
+        $grand = 0;
+        foreach ($rows as $r) {
+            $sheet->setCellValueByColumnAndRow(1, $rowNum, $no++);
+            $sheet->setCellValueByColumnAndRow(2, $rowNum, $r['transaction_date']);
+            $sheet->setCellValueByColumnAndRow(3, $rowNum, $r['sub_kegiatan_name']);
+            $sheet->setCellValueByColumnAndRow(4, $rowNum, $r['kode_rekening'] ?? '-');
+            $sheet->setCellValueByColumnAndRow(5, $rowNum, $r['item_name']);
+            $sheet->setCellValueByColumnAndRow(6, $rowNum, $r['description'] ?? '-');
+            $sheet->setCellValueByColumnAndRow(7, $rowNum, (float)$r['amount']);
+            $sheet->setCellValueByColumnAndRow(8, $rowNum, $r['archive_filename'] ?? '-');
+            $grand += (float)$r['amount'];
+            $rowNum++;
+        }
+
+        $sheet->setCellValueByColumnAndRow(6, $rowNum, 'TOTAL');
+        $sheet->setCellValueByColumnAndRow(7, $rowNum, $grand);
+        $sheet->getStyleByColumnAndRow(7, 5, 7, $rowNum)->getNumberFormat()->setFormatCode('#,##0');
+
+        $sheet->getColumnDimension('C')->setWidth(35);
+        $sheet->getColumnDimension('E')->setWidth(28);
+        $sheet->getColumnDimension('G')->setWidth(20);
+
+        $this->streamXlsx($spreadsheet, 'Transaksi_' . ($fy['year'] ?? 'Semua') . '.xlsx');
+    }
