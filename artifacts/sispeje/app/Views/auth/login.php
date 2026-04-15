@@ -20,7 +20,7 @@
 </head>
 <body>
     <div class="text-center px-3" style="width:100%;max-width:440px">
-        <img src="/logo.jpg" alt="BKPSDM" class="brand-logo mb-3">
+        <img src="<?= base_url('logo.jpg') ?>" alt="BKPSDM" class="brand-logo mb-3" onerror="this.style.display='none'">
         <h4 class="fw-bold mb-0">SISPEJE</h4>
         <p class="text-muted mb-1" style="font-size:.85rem">Sistem Pengolahan Data SPJ</p>
         <p class="text-muted mb-4" style="font-size:.78rem">Bidang Pengembangan Aparatur — BKPSDM Pamekasan</p>

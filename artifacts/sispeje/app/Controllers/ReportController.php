@@ -118,29 +118,30 @@ class ReportController extends Controller
         $sheet->setCellValue('A2', 'BKPSDM Pamekasan - ' . ($fy ? $fy['label'] : 'Semua Tahun'));
 
         $headers = ['No', 'Tanggal', 'Sub Kegiatan', 'Kode Rekening', 'Jenis Belanja', 'Keterangan', 'Jumlah (Rp)', 'Arsip'];
+        $cols = ['A','B','C','D','E','F','G','H'];
         foreach ($headers as $i => $h) {
-            $sheet->setCellValueByColumnAndRow($i + 1, 4, $h);
+            $sheet->setCellValue($cols[$i] . '4', $h);
         }
 
         $rowNum = 5;
         $no = 1;
         $grand = 0;
         foreach ($rows as $r) {
-            $sheet->setCellValueByColumnAndRow(1, $rowNum, $no++);
-            $sheet->setCellValueByColumnAndRow(2, $rowNum, $r['transaction_date']);
-            $sheet->setCellValueByColumnAndRow(3, $rowNum, $r['sub_kegiatan_name']);
-            $sheet->setCellValueByColumnAndRow(4, $rowNum, $r['kode_rekening'] ?? '-');
-            $sheet->setCellValueByColumnAndRow(5, $rowNum, $r['item_name']);
-            $sheet->setCellValueByColumnAndRow(6, $rowNum, $r['description'] ?? '-');
-            $sheet->setCellValueByColumnAndRow(7, $rowNum, (float)$r['amount']);
-            $sheet->setCellValueByColumnAndRow(8, $rowNum, $r['archive_filename'] ?? '-');
+            $sheet->setCellValue('A' . $rowNum, $no++);
+            $sheet->setCellValue('B' . $rowNum, $r['transaction_date']);
+            $sheet->setCellValue('C' . $rowNum, $r['sub_kegiatan_name']);
+            $sheet->setCellValue('D' . $rowNum, $r['kode_rekening'] ?? '-');
+            $sheet->setCellValue('E' . $rowNum, $r['item_name']);
+            $sheet->setCellValue('F' . $rowNum, $r['description'] ?? '-');
+            $sheet->setCellValue('G' . $rowNum, (float)$r['amount']);
+            $sheet->setCellValue('H' . $rowNum, $r['archive_filename'] ?? '-');
             $grand += (float)$r['amount'];
             $rowNum++;
         }
 
-        $sheet->setCellValueByColumnAndRow(6, $rowNum, 'TOTAL');
-        $sheet->setCellValueByColumnAndRow(7, $rowNum, $grand);
-        $sheet->getStyleByColumnAndRow(7, 5, 7, $rowNum)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->setCellValue('F' . $rowNum, 'TOTAL');
+        $sheet->setCellValue('G' . $rowNum, $grand);
+        $sheet->getStyle('G5:G' . $rowNum)->getNumberFormat()->setFormatCode('#,##0');
 
         $sheet->getColumnDimension('C')->setWidth(35);
         $sheet->getColumnDimension('E')->setWidth(28);
