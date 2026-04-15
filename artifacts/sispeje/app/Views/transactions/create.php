@@ -74,10 +74,11 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script>
+const BASE_URL = '<?= site_url('') ?>';
 function loadSubKegiatan(fyId) {
     if (!fyId) return;
-    fetch('/sub-kegiatan?fy=' + fyId)
-        .then(() => { window.location.href = '/transaksi/baru?fy=' + fyId; });
+    fetch(BASE_URL + 'sub-kegiatan?fy=' + fyId)
+        .then(() => { window.location.href = BASE_URL + 'transaksi/baru?fy=' + fyId; });
 }
 </script>
 <?= $this->endSection() ?>

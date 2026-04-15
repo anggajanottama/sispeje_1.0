@@ -118,11 +118,12 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script>
+const BASE_URL = '<?= site_url('') ?>';
 document.getElementById('modalEdit').addEventListener('show.bs.modal', function(e) {
     const btn = e.relatedTarget;
     document.getElementById('editYear').value  = btn.dataset.year;
     document.getElementById('editLabel').value = btn.dataset.label;
-    document.getElementById('formEdit').action = '/tahun-anggaran/' + btn.dataset.id + '/edit';
+    document.getElementById('formEdit').action = BASE_URL + 'tahun-anggaran/' + btn.dataset.id + '/edit';
 });
 </script>
 <?= $this->endSection() ?>

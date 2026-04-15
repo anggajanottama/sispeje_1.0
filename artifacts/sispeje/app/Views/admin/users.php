@@ -134,11 +134,12 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script>
+const BASE_URL = '<?= site_url('') ?>';
 document.getElementById('modalEdit').addEventListener('show.bs.modal', function(e) {
     const btn = e.relatedTarget;
     document.getElementById('editFullName').value = btn.dataset.fullname;
     document.getElementById('editRole').value     = btn.dataset.role;
-    document.getElementById('formEdit').action    = '/admin/pengguna/' + btn.dataset.id + '/edit';
+    document.getElementById('formEdit').action    = BASE_URL + 'admin/pengguna/' + btn.dataset.id + '/edit';
 });
 </script>
 <?= $this->endSection() ?>

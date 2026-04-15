@@ -204,17 +204,18 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script>
+const BASE_URL = '<?= site_url('') ?>';
 document.getElementById('modalEdit')?.addEventListener('show.bs.modal', function(e) {
     const btn = e.relatedTarget;
     document.getElementById('editCode').value = btn.dataset.code;
     document.getElementById('editName').value = btn.dataset.name;
     document.getElementById('editDesc').value  = btn.dataset.desc;
-    document.getElementById('formEdit').action = '/sub-kegiatan/' + btn.dataset.id + '/edit';
+    document.getElementById('formEdit').action = BASE_URL + 'sub-kegiatan/' + btn.dataset.id + '/edit';
 });
 document.getElementById('modalAnggaran')?.addEventListener('show.bs.modal', function(e) {
     const btn = e.relatedTarget;
     document.getElementById('anggaranSkName').textContent = btn.dataset.name;
-    document.getElementById('formAnggaran').action = '/sub-kegiatan/' + btn.dataset.id + '/anggaran';
+    document.getElementById('formAnggaran').action = BASE_URL + 'sub-kegiatan/' + btn.dataset.id + '/anggaran';
 });
 </script>
 <?= $this->endSection() ?>

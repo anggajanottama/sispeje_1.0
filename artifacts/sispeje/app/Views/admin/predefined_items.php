@@ -139,13 +139,14 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script>
+const BASE_URL = '<?= site_url('') ?>';
 document.getElementById('modalEdit')?.addEventListener('show.bs.modal', function(e) {
     const btn = e.relatedTarget;
     document.getElementById('editName').value     = btn.dataset.name;
     document.getElementById('editKode').value     = btn.dataset.kode;
     document.getElementById('editCategory').value = btn.dataset.category;
     document.getElementById('editDesc').value     = btn.dataset.desc;
-    document.getElementById('formEdit').action    = '/jenis-belanja/' + btn.dataset.id + '/edit';
+    document.getElementById('formEdit').action    = BASE_URL + 'jenis-belanja/' + btn.dataset.id + '/edit';
 });
 </script>
 <?= $this->endSection() ?>
