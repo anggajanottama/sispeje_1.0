@@ -70,19 +70,35 @@ class TransactionController extends Controller
         ]);
     }
 
-    // Returns the upload directory path, creating it if needed
+    // Upload dir inside public/ so Apache can serve files directly
     private function uploadDir(): string
     {
-        $dir = WRITEPATH . 'uploads/arsip/';
+        $dir = FCPATH . 'uploads/arsip/';
         if (!is_dir($dir)) mkdir($dir, 0755, true);
         return $dir;
     }
 
-    // Returns the disk file path for a transaction (null if not found)
+    // Public URL for a disk file
+    private function uploadUrl(string $diskName): string
+    {
+        return base_url('uploads/arsip/' . $diskName);
+    }
+
+    // Returns [diskPath, diskName] for a transaction, checking both public and writable locations
     private function diskFilePath(int $txId): ?string
     {
-        $matches = glob($this->uploadDir() . $txId . '_*');
-        return !empty($matches) ? $matches[0] : null;
+        // Check public/ folder first (new location)
+        $pub = glob(FCPATH . 'uploads/arsip/' . $txId . '_*');
+        if (!empty($pub)) return $pub[0];
+        // Fallback: check old writable/ location
+        $wri = glob(WRITEPATH . 'uploads/arsip/' . $txId . '_*');
+        return !empty($wri) ? $wri[0] : null;
+    }
+
+    // Is file in public/ (can be served by Apache directly)?
+    private function isPublicFile(string $path): bool
+    {
+        return strpos($path, FCPATH) === 0;
     }
 
     // Deletes any existing disk file for a transaction
@@ -226,18 +242,36 @@ class TransactionController extends Controller
         header('Cache-Control: private, max-age=3600');
         header('Pragma: public');
 
-        // Check disk first (fast) — new uploads stored here
+        // Check disk first
         $diskPath = $this->diskFilePath($id);
         if ($diskPath && file_exists($diskPath)) {
+            if ($this->isPublicFile($diskPath)) {
+                // File is in public/ — let Apache serve it directly (fastest, no PHP buffer)
+                $diskName = basename($diskPath);
+                return redirect()->to(base_url('uploads/arsip/' . $diskName));
+            }
+            // File in writable/ (previous upload location) — stream via PHP
+            while (ob_get_level()) ob_end_clean();
+            if (function_exists('apache_setenv')) { apache_setenv('no-gzip', '1'); apache_setenv('dont-vary', '1'); }
+            header('Content-Encoding: identity');
+            header('Content-Type: ' . $mime);
+            header('Content-Disposition: inline; filename="' . addslashes($filename) . '"');
             header('Content-Length: ' . filesize($diskPath));
-            readfile($diskPath); // streams efficiently without loading all into memory
+            header('Cache-Control: private, max-age=3600');
+            readfile($diskPath);
             exit;
         }
 
-        // Fallback: serve from database BLOB (old uploads)
+        // Fallback: serve from database BLOB (old uploads before disk storage)
         if ($tx['archive_data']) {
             $data = $tx['archive_data'];
+            while (ob_get_level()) ob_end_clean();
+            if (function_exists('apache_setenv')) { apache_setenv('no-gzip', '1'); apache_setenv('dont-vary', '1'); }
+            header('Content-Encoding: identity');
+            header('Content-Type: ' . $mime);
+            header('Content-Disposition: inline; filename="' . addslashes($filename) . '"');
             header('Content-Length: ' . mb_strlen($data, '8bit'));
+            header('Cache-Control: private, max-age=3600');
             echo $data;
             flush();
             exit;
