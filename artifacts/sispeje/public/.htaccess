@@ -26,3 +26,14 @@ Options -Indexes
 </IfModule>
 
 ServerSignature Off
+
+# Disable compression for file download routes (prevents Content-Length mismatch)
+<IfModule mod_deflate.c>
+    SetEnvIfNoCase Request_URI "arsip$" no-gzip dont-vary
+</IfModule>
+
+# Increase limits for large file uploads/downloads
+<IfModule mod_php.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 12M
+</IfModule>

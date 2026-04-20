@@ -181,17 +181,27 @@ class TransactionController extends Controller
         $data     = $tx['archive_data'];
         $mime     = $tx['archive_mime'] ?: 'application/octet-stream';
         $filename = $tx['archive_filename'] ?? 'arsip';
+        $size     = mb_strlen($data, '8bit'); // byte-safe length even with mbstring
 
-        // Clear any output buffering so file streams immediately
+        // Disable all output buffering layers
         while (ob_get_level()) ob_end_clean();
 
+        // Tell Apache/mod_deflate NOT to compress — compression changes byte
+        // count and breaks Content-Length, causing browsers to hang
+        if (function_exists('apache_setenv')) {
+            apache_setenv('no-gzip', '1');
+            apache_setenv('dont-vary', '1');
+        }
+        header('Content-Encoding: identity');
         header('Content-Type: ' . $mime);
-        header('Content-Disposition: inline; filename="' . $filename . '"');
-        header('Content-Length: ' . strlen($data));
+        header('Content-Disposition: inline; filename="' . addslashes($filename) . '"');
+        header('Content-Length: ' . $size);
         header('Cache-Control: private, max-age=3600');
+        header('Pragma: public');
         header('X-Content-Type-Options: nosniff');
 
         echo $data;
+        flush();
         exit;
     }
 }
