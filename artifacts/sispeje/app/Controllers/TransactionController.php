@@ -70,12 +70,34 @@ class TransactionController extends Controller
         ]);
     }
 
+    // Returns the upload directory path, creating it if needed
+    private function uploadDir(): string
+    {
+        $dir = WRITEPATH . 'uploads/arsip/';
+        if (!is_dir($dir)) mkdir($dir, 0755, true);
+        return $dir;
+    }
+
+    // Returns the disk file path for a transaction (null if not found)
+    private function diskFilePath(int $txId): ?string
+    {
+        $matches = glob($this->uploadDir() . $txId . '_*');
+        return !empty($matches) ? $matches[0] : null;
+    }
+
+    // Deletes any existing disk file for a transaction
+    private function deleteDiskFile(int $txId): void
+    {
+        $path = $this->diskFilePath($txId);
+        if ($path && file_exists($path)) unlink($path);
+    }
+
     public function store()
     {
         $file = $this->request->getFile('archive');
-        $archiveData = null;
         $archiveName = null;
         $archiveMime = null;
+        $tempPath    = null;
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             if ($file->getSize() > self::MAX_ARCHIVE_BYTES) {
@@ -83,11 +105,11 @@ class TransactionController extends Controller
             }
             $archiveName = $file->getClientName();
             $archiveMime = $file->getMimeType();
-            $archiveData = file_get_contents($file->getTempName());
+            $tempPath    = $file->getTempName();
         }
 
         $txModel = new TransactionModel();
-        $txModel->insert([
+        $txId = $txModel->insert([
             'fiscal_year_id'     => (int) $this->request->getPost('fiscal_year_id'),
             'sub_kegiatan_id'    => (int) $this->request->getPost('sub_kegiatan_id'),
             'predefined_item_id' => (int) $this->request->getPost('predefined_item_id'),
@@ -95,10 +117,17 @@ class TransactionController extends Controller
             'amount'             => (float) str_replace(['.', ','], ['', '.'], $this->request->getPost('amount')),
             'description'        => $this->request->getPost('description') ?: null,
             'archive_filename'   => $archiveName,
-            'archive_data'       => $archiveData,
+            'archive_data'       => null,
             'archive_mime'       => $archiveMime,
             'created_by'         => session()->get('user_id'),
-        ]);
+        ], true);
+
+        // Save file to disk (fast serving) after we have the ID
+        if ($tempPath && $archiveName && $txId) {
+            $ext      = pathinfo($archiveName, PATHINFO_EXTENSION);
+            $diskName = $txId . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $archiveName);
+            copy($tempPath, $this->uploadDir() . $diskName);
+        }
 
         return redirect()->to('transaksi')->with('success', 'Transaksi berhasil disimpan.');
     }
@@ -130,18 +159,22 @@ class TransactionController extends Controller
         $tx = $txModel->find($id);
         if (!$tx) return redirect()->to('transaksi')->with('error', 'Transaksi tidak ditemukan.');
 
-        $file = $this->request->getFile('archive');
+        $file        = $this->request->getFile('archive');
         $archiveName = $tx['archive_filename'];
-        $archiveData = $tx['archive_data'];
         $archiveMime = $tx['archive_mime'];
+        $archiveData = $tx['archive_data']; // keep old blob unless replaced
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             if ($file->getSize() > self::MAX_ARCHIVE_BYTES) {
                 return redirect()->to("transaksi/$id/edit")->with('error', 'Ukuran arsip maksimal 10 MB.');
             }
+            // Delete old disk file and old blob, replace with new file on disk
+            $this->deleteDiskFile($id);
             $archiveName = $file->getClientName();
             $archiveMime = $file->getMimeType();
-            $archiveData = file_get_contents($file->getTempName());
+            $archiveData = null; // no longer storing in DB
+            $diskName    = $id . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $archiveName);
+            copy($file->getTempName(), $this->uploadDir() . $diskName);
         }
 
         $txModel->update($id, [
@@ -161,6 +194,7 @@ class TransactionController extends Controller
 
     public function delete(int $id)
     {
+        $this->deleteDiskFile($id); // clean up disk file if exists
         $txModel = new TransactionModel();
         $txModel->delete($id);
         return redirect()->to('transaksi')->with('success', 'Transaksi berhasil dihapus.');
@@ -174,20 +208,14 @@ class TransactionController extends Controller
                  ->where('id', $id)
                  ->get()->getRowArray();
 
-        if (!$tx || !$tx['archive_data']) {
+        if (!$tx || !$tx['archive_filename']) {
             return redirect()->to('transaksi')->with('error', 'Arsip tidak ditemukan.');
         }
 
-        $data     = $tx['archive_data'];
         $mime     = $tx['archive_mime'] ?: 'application/octet-stream';
-        $filename = $tx['archive_filename'] ?? 'arsip';
-        $size     = mb_strlen($data, '8bit'); // byte-safe length even with mbstring
+        $filename = $tx['archive_filename'];
 
-        // Disable all output buffering layers
         while (ob_get_level()) ob_end_clean();
-
-        // Tell Apache/mod_deflate NOT to compress — compression changes byte
-        // count and breaks Content-Length, causing browsers to hang
         if (function_exists('apache_setenv')) {
             apache_setenv('no-gzip', '1');
             apache_setenv('dont-vary', '1');
@@ -195,13 +223,26 @@ class TransactionController extends Controller
         header('Content-Encoding: identity');
         header('Content-Type: ' . $mime);
         header('Content-Disposition: inline; filename="' . addslashes($filename) . '"');
-        header('Content-Length: ' . $size);
         header('Cache-Control: private, max-age=3600');
         header('Pragma: public');
-        header('X-Content-Type-Options: nosniff');
 
-        echo $data;
-        flush();
-        exit;
+        // Check disk first (fast) — new uploads stored here
+        $diskPath = $this->diskFilePath($id);
+        if ($diskPath && file_exists($diskPath)) {
+            header('Content-Length: ' . filesize($diskPath));
+            readfile($diskPath); // streams efficiently without loading all into memory
+            exit;
+        }
+
+        // Fallback: serve from database BLOB (old uploads)
+        if ($tx['archive_data']) {
+            $data = $tx['archive_data'];
+            header('Content-Length: ' . mb_strlen($data, '8bit'));
+            echo $data;
+            flush();
+            exit;
+        }
+
+        return redirect()->to('transaksi')->with('error', 'Arsip tidak ditemukan.');
     }
 }
