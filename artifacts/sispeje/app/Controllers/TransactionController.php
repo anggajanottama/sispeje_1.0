@@ -10,7 +10,7 @@ use CodeIgniter\Controller;
 
 class TransactionController extends Controller
 {
-    private const MAX_ARCHIVE_BYTES = 1048576; // 1 MB
+    private const MAX_ARCHIVE_BYTES = 10485760; // 10 MB
 
     public function index()
     {
@@ -79,7 +79,7 @@ class TransactionController extends Controller
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             if ($file->getSize() > self::MAX_ARCHIVE_BYTES) {
-                return redirect()->to('transaksi/baru')->with('error', 'Ukuran arsip maksimal 1 MB.');
+                return redirect()->to('transaksi/baru')->with('error', 'Ukuran arsip maksimal 10 MB.');
             }
             $archiveName = $file->getClientName();
             $archiveMime = $file->getMimeType();
@@ -137,7 +137,7 @@ class TransactionController extends Controller
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             if ($file->getSize() > self::MAX_ARCHIVE_BYTES) {
-                return redirect()->to("/transaksi/$id/edit")->with('error', 'Ukuran arsip maksimal 1 MB.');
+                return redirect()->to("transaksi/$id/edit")->with('error', 'Ukuran arsip maksimal 10 MB.');
             }
             $archiveName = $file->getClientName();
             $archiveMime = $file->getMimeType();
@@ -169,16 +169,29 @@ class TransactionController extends Controller
     public function downloadArchive(int $id)
     {
         $db = \Config\Database::connect();
-        $tx = $db->table('transactions')->select('archive_filename, archive_data, archive_mime')->where('id', $id)->get()->getRowArray();
+        $tx = $db->table('transactions')
+                 ->select('archive_filename, archive_data, archive_mime')
+                 ->where('id', $id)
+                 ->get()->getRowArray();
 
         if (!$tx || !$tx['archive_data']) {
             return redirect()->to('transaksi')->with('error', 'Arsip tidak ditemukan.');
         }
 
-        $response = service('response');
-        $response->setHeader('Content-Type', $tx['archive_mime'] ?: 'application/octet-stream');
-        $response->setHeader('Content-Disposition', 'inline; filename="' . $tx['archive_filename'] . '"');
-        $response->setBody($tx['archive_data']);
-        return $response;
+        $data     = $tx['archive_data'];
+        $mime     = $tx['archive_mime'] ?: 'application/octet-stream';
+        $filename = $tx['archive_filename'] ?? 'arsip';
+
+        // Clear any output buffering so file streams immediately
+        while (ob_get_level()) ob_end_clean();
+
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: inline; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($data));
+        header('Cache-Control: private, max-age=3600');
+        header('X-Content-Type-Options: nosniff');
+
+        echo $data;
+        exit;
     }
 }
