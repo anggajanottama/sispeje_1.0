@@ -238,7 +238,7 @@ class TransactionController extends Controller
         }
         header('Content-Encoding: identity');
         header('Content-Type: ' . $mime);
-        header('Content-Disposition: inline; filename="' . addslashes($filename) . '"');
+        header('Content-Disposition: attachment; filename="' . addslashes($filename) . '"');
         header('Cache-Control: private, max-age=3600');
         header('Pragma: public');
 

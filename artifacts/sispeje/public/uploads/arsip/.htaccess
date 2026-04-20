@@ -1,1 +1,5 @@
 Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always set Content-Disposition "attachment"
+</IfModule>
